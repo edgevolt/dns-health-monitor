@@ -1,0 +1,4 @@
+# Ignore local logs and generated reports
+dns_history.log
+*.html
+*.tmp
