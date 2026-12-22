@@ -44,13 +44,17 @@ jobs:
             docker push "$IMAGE"
           fi
 
-      - name: Update the function
+      - name: Update both functions
         run: |
-          aws lambda update-function-code --function-name "$NAME" --image-uri "$IMAGE" --query LastUpdateStatus --output text
-          aws lambda wait function-updated --function-name "$NAME"
+          for FUNCTION in "$NAME" "$NAME-api"; do
+            aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$IMAGE" --query LastUpdateStatus --output text
+            aws lambda wait function-updated --function-name "$FUNCTION"
+          done
 
-      - name: Check that it works
+      - name: Check that both work
         run: |
           aws lambda invoke --function-name "$NAME" result.json
           cat result.json
           grep -q '"saved": true' result.json
+          aws lambda invoke --function-name "$NAME-api" api.json
+          grep -q '"statusCode": 200' api.json
