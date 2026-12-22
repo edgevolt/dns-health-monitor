@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfbf8, #10141a);
+  --ink: light-dark(#1c2126, #dfe5ea);
+  --muted: light-dark(#5b6570, #95a1ad);
+  --line: light-dark(#d9dcd8, #2b333d);
+  --down: light-dark(#b3261e, #ff8a80);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace;
+}
+
+main {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+
+p {
+  max-width: 85ch;
+}
+
+a {
+  color: inherit;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding: 3px 14px 3px 0;
+  text-align: left;
+}
+
+thead th,
+.legend,
+footer {
+  color: var(--muted);
+}
+
+tbody th {
+  padding-top: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.n {
+  text-align: right;
+}
+
+.trend {
+  letter-spacing: 2px;
+  white-space: pre;
+}
+
+.down,
+.problem {
+  color: var(--down);
+}

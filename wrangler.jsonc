@@ -1,0 +1,12 @@
+{
+  "name": "getstat-dns",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "dns.getstat.dev", "custom_domain": true }
+  ]
+}
