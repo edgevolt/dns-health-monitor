@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SERVERS_FILE = Path(__file__).with_name("servers.txt")
-WORKERS = 10
+WORKERS = 3
 KEEP_DAYS = 7
 
 
@@ -30,13 +30,13 @@ def load_servers():
 
 def check(server):
     result = subprocess.run(
-        ["dig", f"@{server['ip']}", "example.com", "+noall", "+stats", "+time=2", "+tries=1"],
+        ["dig", "-u", f"@{server['ip']}", "example.com", "+noall", "+stats", "+time=2", "+tries=1"],
         capture_output=True,
         text=True,
     )
-    match = re.search(r"Query time: (\d+)", result.stdout)
+    match = re.search(r"Query time: (\d+) usec", result.stdout)
     if match:
-        return {**server, "state": "UP", "latency_ms": int(match.group(1))}
+        return {**server, "state": "UP", "latency_ms": round(int(match.group(1)) / 1000)}
     return {**server, "state": "DOWN"}
 
 
