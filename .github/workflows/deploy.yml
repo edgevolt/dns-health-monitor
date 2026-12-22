@@ -1,0 +1,56 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy
+
+env:
+  NAME: getstat-dns-health
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-west-2
+          mask-aws-account-id: true
+
+      - name: Build and upload the image
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          REGISTRY="$ACCOUNT.dkr.ecr.us-west-2.amazonaws.com"
+          IMAGE="$REGISTRY/$NAME:$GITHUB_SHA"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "This commit's image is already uploaded"
+          else
+            docker buildx build --platform linux/amd64 --provenance=false --load -t "$IMAGE" .
+            docker push "$IMAGE"
+          fi
+
+      - name: Update the function
+        run: |
+          aws lambda update-function-code --function-name "$NAME" --image-uri "$IMAGE" --query LastUpdateStatus --output text
+          aws lambda wait function-updated --function-name "$NAME"
+
+      - name: Check that it works
+        run: |
+          aws lambda invoke --function-name "$NAME" result.json
+          cat result.json
+          grep -q '"saved": true' result.json
