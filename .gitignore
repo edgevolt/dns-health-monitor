@@ -2,3 +2,4 @@
 dns_history.log
 *.html
 *.tmp
+!public/index.html

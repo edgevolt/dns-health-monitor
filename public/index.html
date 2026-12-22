@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global DNS Health</title>
+<meta name="description" content="Response times for 140+ public DNS servers, checked every 15 minutes from Oregon.">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Global DNS Health</h1>
+<p id="status" role="status">Loading the latest results…</p>
+<p>Each server is asked for <code>example.com</code> every 15 minutes from AWS in Oregon. Times depend on distance from there. DOWN means the server didn't answer AWS within 2 seconds. Some networks only answer their own customers, so it may still be working for them.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Results">
+<table hidden>
+<thead>
+<tr><th>Provider</th><th>Nameserver</th><th>IP address</th><th>State</th><th class="n">Latest</th><th class="n">Min</th><th class="n">Avg</th><th class="n">Max</th><th>Last 10 checks</th></tr>
+</thead>
+</table>
+</div>
+<p class="legend"><b>.</b> under 20 ms &nbsp; <b>+</b> under 50 ms &nbsp; <b>*</b> under 100 ms &nbsp; <b>!</b> 100 ms or more &nbsp; <b>X</b> no answer. The newest check is on the right.</p>
+<footer><a href="https://github.com/edgevolt/dns-health-monitor">Source on GitHub</a> · <a href="https://getstat.dev">getstat.dev</a></footer>
+</main>
+</body>
+</html>
