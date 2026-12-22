@@ -51,10 +51,12 @@ def summarize(runs):
         server["avg_ms"] = round(sum(times) / len(times)) if times else None
         server["max_ms"] = max(times) if times else None
 
+    latest = max(runs, default=None)
+    current = {item["ip"] for item in runs.get(latest, [])}
     return {
-        "checked_at": max(runs, default=None),
+        "checked_at": latest,
         "servers": sorted(
-            servers.values(),
+            (s for s in servers.values() if s["ip"] in current),
             key=lambda s: (s["category"], s["provider"], s["nameserver"], s["ip"]),
         ),
     }
