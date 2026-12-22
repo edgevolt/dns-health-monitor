@@ -1,12 +1,12 @@
 # DNS Health Monitor
 
-A portable shell script that monitors the health and performance of 150+ DNS servers across multiple categories including public DNS, security-focused DNS, family safety filters, privacy-focused services, and infrastructure providers.
+A portable shell script that monitors the health and performance of 140+ DNS servers across multiple categories including public DNS, security-focused DNS, family safety filters, privacy-focused services, and infrastructure providers.
 
 ## 🌟 Features
 
 - **Comprehensive Coverage**: Monitors DNS servers from major providers including:
   - Public DNS (Google, Cloudflare, Quad9)
-  - Security-focused DNS (OpenDNS, Cloudflare Security, DNS0.EU)
+  - Security-focused DNS (OpenDNS, Cloudflare Security)
   - Family Safety filters (CleanBrowsing, OpenDNS Family Shield)
   - Privacy-focused DNS (AdGuard, Mullvad, ControlD)
   - Cloud providers (AWS Route53, Azure DNS, Google Cloud)
@@ -136,13 +136,10 @@ Example: `..+.+.*+..` indicates mostly excellent performance with one fair respo
 
 ### Adding Custom DNS Servers
 
-Edit the `SERVERS` variable in the script to add your own DNS servers:
+Add a line to `servers.txt` for each DNS server:
 
 ```bash
-SERVERS="
-...existing servers...
 MyDNS|Custom|my.dns.server.com|192.168.1.1
-"
 ```
 
 Format: `Provider|Category|Nameserver_Name|IP_Address`
@@ -209,15 +206,7 @@ HISTORY_FILE="$HOME/dns_history.log"
 
 ## 🤝 Contributing
 
-Contributions are welcome! Here are some ways you can help:
-
-- Add more DNS servers to the list
-- Improve cross-platform compatibility
-- Add support for DoH (DNS over HTTPS) testing
-- Create graphical visualizations
-- Add export formats (JSON, CSV, etc.)
-
-Please submit pull requests or open issues for bugs and feature requests.
+This project does not accept pull requests. To suggest a DNS server or report a bug, please open an issue.
 
 ## 📝 License
 
