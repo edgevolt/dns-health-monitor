@@ -1,6 +1,6 @@
 # DNS Health Monitor
 
-A portable shell script that monitors the health and performance of 140+ DNS servers across multiple categories including public DNS, security-focused DNS, family safety filters, privacy-focused services, and infrastructure providers.
+A portable shell script that monitors the health and performance of more than 130 DNS servers across multiple categories including public DNS, security-focused DNS, family safety filters, privacy-focused services, and infrastructure providers.
 
 ## 🌟 Features
 
@@ -8,7 +8,7 @@ A portable shell script that monitors the health and performance of 140+ DNS ser
   - Public DNS (Google, Cloudflare, Quad9)
   - Security-focused DNS (OpenDNS, Cloudflare Security)
   - Family Safety filters (CleanBrowsing, OpenDNS Family Shield)
-  - Privacy-focused DNS (AdGuard, Mullvad, ControlD)
+  - Privacy-focused DNS (AdGuard, ControlD)
   - Cloud providers (AWS Route53, Azure DNS, Google Cloud)
   - ISP/Carrier DNS servers
   - Web hosting and managed DNS services
@@ -25,7 +25,19 @@ A portable shell script that monitors the health and performance of 140+ DNS ser
 
 - **Network Safety**: Validates internet connectivity before running checks
 
+## ☁️ Hosted Version
+
+A hosted version runs at **https://dns.getstat.dev**. You don't need to install anything to use it.
+
+- **Checker**: An AWS Lambda function in Oregon (`us-west-2`) checks every server in `servers.txt` every 15 minutes, using `dig` with a 2-second timeout, and saves the results to DynamoDB. Results are kept for 7 days.
+- **API**: A second Lambda function serves the last 10 checks as JSON at `https://api.getstat.dev/dns-health`. It lists only the servers in the newest check, with each one's trend and min/avg/max from all 10. Responses are cached for 60 seconds.
+- **Page**: The static page in `public/` loads the API and refreshes every 5 minutes.
+
+Both functions run from one container image (`Dockerfile`, with `handler.py` and `api.py`).
+
 ## 📋 Requirements
+
+The rest of this README covers running `dns_health.sh` yourself. It writes its own HTML page and history file and doesn't use AWS.
 
 ### System Requirements
 - Linux (Ubuntu, Debian, etc.) or OpenBSD
