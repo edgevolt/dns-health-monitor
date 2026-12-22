@@ -1,0 +1,144 @@
+Google|Public DNS|dns.google|8.8.8.8
+Google|Public DNS|dns.google|8.8.4.4
+Cloudflare|Public DNS|one.one.one.one|1.1.1.1
+Cloudflare|Public DNS|one.one.one.one|1.0.0.1
+Quad9|Security|dns9.quad9.net|9.9.9.9
+Quad9|Security|dns.quad9.net|149.112.112.112
+Cloudflare Security|Security|security.cloudflare-dns.com|1.1.1.2
+Cloudflare Security|Security|security.cloudflare-dns.com|1.0.0.2
+CIRA Protected|Security|protected.canadianshield.cira.ca|149.112.121.20
+SafeDNS|Security|dns1.safedns.com|195.46.39.39
+SafeDNS|Security|dns2.safedns.com|195.46.39.40
+OpenDNS|Security|dns.opendns.com|208.67.222.222
+OpenDNS|Security|dns.opendns.com|208.67.220.220
+Fortinet|Security Vendor|ns-a1.fortinet.com|52.41.128.72
+Fortinet|Security Vendor|ns3.fortinet.com|208.91.113.63
+Akamai|Security Vendor|a5-66.akam.net|95.100.168.66
+Akamai|Security Vendor|a1-184.akam.net|193.108.91.184
+CleanBrowsing|Family Safety|security-filter-dns.cleanbrowsing.org|185.228.168.9
+CleanBrowsing|Family Safety|security-filter-dns2.cleanbrowsing.org|185.228.169.9
+Cloudflare Family|Family Safety|family.cloudflare-dns.com|1.1.1.3
+Cloudflare Family|Family Safety|family.cloudflare-dns.com|1.0.0.3
+OpenDNS Family|Family Safety|familyshield.opendns.com|208.67.222.123
+OpenDNS Family|Family Safety|familyshield.opendns.com|208.67.220.123
+AdGuard Family|Family Safety|family.adguard-dns.com|94.140.14.15
+AdGuard Family|Family Safety|family.adguard-dns.com|94.140.15.16
+CIRA Family|Family Safety|family.canadianshield.cira.ca|149.112.121.30
+AdGuard|Privacy|dns.adguard-dns.com|94.140.14.14
+AdGuard|Privacy|dns.adguard-dns.com|94.140.15.15
+ControlD|Privacy|p0.freedns.controld.com|76.76.2.0
+ControlD|Privacy|s0.freedns.controld.com|76.76.10.0
+Mullvad|Privacy|doh.mullvad.net|194.242.2.2
+Mullvad|Privacy|adblock.doh.mullvad.net|194.242.2.3
+CIRA Private|Privacy|private.canadianshield.cira.ca|149.112.121.10
+Samsung|Consumer Electronics|dns-gi1.samsung.com|203.241.132.185
+Samsung|Consumer Electronics|dnssm.samsung.com|203.241.132.51
+LG|Consumer Electronics|prmns.lg.co.kr|165.243.5.15
+LG|Consumer Electronics|secns.lg.co.kr|27.122.242.230
+Panasonic|Consumer Electronics|ns5.panasonic.com|140.212.161.21
+Panasonic|Consumer Electronics|ns7.panasonic.com|140.212.97.21
+Sharp|Consumer Electronics|ns1.sharp.com|199.164.159.28
+Sharp|Consumer Electronics|ns2.sharp.com|199.164.160.25
+NextDNS|Ad-Blocking|dns1.nextdns.io|45.90.28.190
+NextDNS|Ad-Blocking|dns2.nextdns.io|45.90.30.190
+DNSForge.de|Ad-Blocking|dnsforge.de|176.9.93.198
+DNSForge.de|Ad-Blocking|secondary.dnsforge.de|176.9.1.117
+GoDaddy|Registrar|cns1.godaddy.com|97.74.96.100
+GoDaddy|Registrar|cns2.godaddy.com|173.201.64.100
+GoDaddy|Registrar|cns3.godaddy.com|97.74.97.102
+GoDaddy|Registrar|cns4.godaddy.com|173.201.65.102
+Namecheap|Registrar|edns1.registrar-servers.com|51.89.217.44
+Namecheap|Registrar|edns2.registrar-servers.com|51.222.46.83
+Tucows|Registrar|ns1.tucows.com|216.40.47.233
+Tucows|Registrar|ns2.tucows.com|64.98.148.121
+Tucows|Registrar|ns3.tucows.com|216.40.47.234
+Gandi|Registrar|dns1.gandi.net|217.70.177.45
+Gandi|Registrar|dns2.gandi.net|217.70.183.211
+Gandi|Registrar|dns3.gandi.net|217.70.184.14
+Gandi|Registrar|dns4.gandi.net|217.70.186.184
+IONOS|Registrar|ns-1and1.ui-dns.com|217.160.82.200
+IONOS|Registrar|ns-1and1.ui-dns.biz|217.160.81.200
+Spamhaus|DNS Blocklist|musashi.spamhaus.org|162.159.25.27
+Spamhaus|DNS Blocklist|hideyoshi.spamhaus.org|162.159.24.35
+DNSWL|DNS Blocklist|zone-ns1.dnswl.org|168.119.229.146
+DNSWL|DNS Blocklist|zone-ns2.dnswl.org|94.130.169.93
+DNSWL|DNS Blocklist|zone-ns3.dnswl.org|178.79.182.197
+DNSWL|DNS Blocklist|zone-ns4.dnswl.org|173.255.240.115
+SpamRats|DNS Blocklist|ns.linuxmagic.com|104.128.145.1
+SpamRats|DNS Blocklist|ns2.linuxmagic.com|104.128.145.65
+SpamRats|DNS Blocklist|ns3.linuxmagic.com|65.39.244.13
+Level3|ISP/Carrier|a.resolvers.level3.net|4.2.2.1
+Level3|ISP/Carrier|b.resolvers.level3.net|4.2.2.2
+Level3|ISP/Carrier|c.resolvers.level3.net|4.2.2.3
+Level3|ISP/Carrier|d.resolvers.level3.net|4.2.2.4
+Level3|ISP/Carrier|e.resolvers.level3.net|4.2.2.5
+Level3|ISP/Carrier|f.resolvers.level3.net|4.2.2.6
+Verisign|Public DNS|rec1pubns1.ultradns.net|64.6.64.6
+Verisign|Public DNS|rec1pubns2.ultradns.net|64.6.65.6
+DNS.WATCH|Public DNS|resolver2.dns.watch|84.200.70.40
+Yandex|Public DNS|dns.yandex.ru|77.88.8.8
+Yandex|Public DNS|secondary.dns.yandex.ru|77.88.8.1
+Neustar|Public DNS|rdns1.ultradns.net|156.154.70.1
+Neustar|Public DNS|rdns2.ultradns.net|156.154.71.1
+AWS Route53|Cloud Provider|ns-1024.awsdns-00.org|205.251.196.0
+AWS Route53|Cloud Provider|ns-512.awsdns-00.net|205.251.194.0
+AWS Route53|Cloud Provider|ns-1536.awsdns-00.co.uk|205.251.198.0
+AWS Route53|Cloud Provider|ns-81.awsdns-10.com|205.251.192.81
+AWS Route53|Cloud Provider|ns-659.awsdns-18.net|205.251.194.147
+Azure DNS|Cloud Provider|ns1-01.azure-dns.com|13.107.236.1
+Azure DNS|Cloud Provider|ns2-01.azure-dns.net|150.171.21.1
+Azure DNS|Cloud Provider|ns3-01.azure-dns.org|204.14.183.1
+Azure DNS|Cloud Provider|ns4-01.azure-dns.info|208.84.5.1
+Google Cloud|Cloud Provider|ns1.google.com|216.239.32.10
+Google Cloud|Cloud Provider|ns2.google.com|216.239.34.10
+Google Cloud|Cloud Provider|ns3.google.com|216.239.36.10
+Google Cloud|Cloud Provider|ns4.google.com|216.239.38.10
+Oracle Cloud|Cloud Provider|ns1.p201.dns.oraclecloud.net|108.59.166.201
+Oracle Cloud|Cloud Provider|ns2.p201.dns.oraclecloud.net|108.59.168.201
+IBM Cloud|Cloud Provider|ns1.softlayer.com|67.228.254.4
+IBM Cloud|Cloud Provider|ns2.softlayer.com|67.228.255.5
+Comcast|ISP/Carrier|dns101.comcast.net|69.252.250.103
+Comcast|ISP/Carrier|dns102.comcast.net|68.87.85.132
+NTT|ISP/Carrier|auth21.ns.gin.ntt.net|129.250.35.230
+NTT|ISP/Carrier|auth22.ns.gin.ntt.net|129.250.35.251
+Google Fiber|ISP/Carrier|ns-cloud-a1.googledomains.com|216.239.32.106
+Google Fiber|ISP/Carrier|ns-cloud-a2.googledomains.com|216.239.34.106
+Cox|ISP/Carrier|ns.east.cox.net|68.1.16.108
+Cox|ISP/Carrier|ns.west.cox.net|68.111.106.68
+Altafiber|ISP/Carrier|ns1.cinbell.com|161.155.111.57
+Altafiber|ISP/Carrier|ns2.cinbell.com|161.155.111.59
+MetroNet|ISP/Carrier|ns1.qservco.com|206.225.75.131
+MetroNet|ISP/Carrier|ns2.qservco.com|152.117.70.210
+T-Mobile|ISP/Carrier|ns10.tmobileus.net|208.54.99.244
+AT&T|ISP/Carrier|dns1.att.net|68.94.156.1
+AT&T|ISP/Carrier|dns2.att.net|68.94.157.1
+Windstream|ISP/Carrier|ns5-auth.windstream.net|172.64.52.11
+Windstream|ISP/Carrier|ns6-auth.windstream.net|172.64.53.106
+Midco|ISP/Carrier|dns3-410.midco.net|24.220.0.100
+Midco|ISP/Carrier|dns4.midco.net|24.220.134.26
+Spectrum|ISP/Carrier|ns1.charter.com|24.216.90.1
+Spectrum|ISP/Carrier|ns2.charter.com|24.216.90.2
+Spectrum|ISP/Carrier|dns1.rr.com|69.134.7.5
+Spectrum|ISP/Carrier|dns2.rr.com|69.134.147.5
+Bluehost|Web Hosting|ns1.bluehost.com|162.159.24.80
+Bluehost|Web Hosting|ns2.bluehost.com|162.159.25.175
+HostGator|Web Hosting|ns1.hostgator.com|162.214.129.149
+HostGator|Web Hosting|ns3.hostgator.com|192.185.5.3
+DreamHost|Web Hosting|ns1.dreamhost.com|162.159.26.14
+DreamHost|Web Hosting|ns2.dreamhost.com|162.159.26.81
+DreamHost|Web Hosting|ns3.dreamhost.com|162.159.27.84
+Squarespace|Web Hosting|ns01.squarespacedns.com|45.54.22.1
+Squarespace|Web Hosting|ns02.squarespacedns.com|45.54.22.65
+Squarespace|Web Hosting|ns03.squarespacedns.com|45.54.22.129
+Squarespace|Web Hosting|ns04.squarespacedns.com|45.54.22.193
+DNSimple|Managed DNS|ns1.dnsimple.com|162.159.24.4
+DNSimple|Managed DNS|ns2.dnsimple.com|199.247.153.53
+DNSimple|Managed DNS|ns3.dnsimple.com|162.159.26.4
+DNSimple|Managed DNS|ns4.dnsimple.com|199.247.155.53
+DNS Made Easy|Managed DNS|ns1.dnsmadeeasy.com|208.80.124.2
+DNS Made Easy|Managed DNS|ns2.dnsmadeeasy.com|208.80.126.2
+DNS Made Easy|Managed DNS|ns3.dnsmadeeasy.com|208.80.125.2
+DNS Made Easy|Managed DNS|ns4.dnsmadeeasy.com|208.80.127.2
+Constellix|Managed DNS|ns11.constellix.com|96.45.80.1
+Constellix|Managed DNS|ns21.constellix.com|46.31.236.1
+Constellix|Managed DNS|ns31.constellix.com|43.247.170.1
