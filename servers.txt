@@ -28,15 +28,11 @@ AdGuard|Privacy|dns.adguard-dns.com|94.140.14.14
 AdGuard|Privacy|dns.adguard-dns.com|94.140.15.15
 ControlD|Privacy|p0.freedns.controld.com|76.76.2.0
 ControlD|Privacy|s0.freedns.controld.com|76.76.10.0
-Mullvad|Privacy|doh.mullvad.net|194.242.2.2
-Mullvad|Privacy|adblock.doh.mullvad.net|194.242.2.3
 CIRA Private|Privacy|private.canadianshield.cira.ca|149.112.121.10
 Samsung|Consumer Electronics|dns-gi1.samsung.com|203.241.132.185
 Samsung|Consumer Electronics|dnssm.samsung.com|203.241.132.51
 LG|Consumer Electronics|prmns.lg.co.kr|165.243.5.15
 LG|Consumer Electronics|secns.lg.co.kr|27.122.242.230
-Panasonic|Consumer Electronics|ns5.panasonic.com|140.212.161.21
-Panasonic|Consumer Electronics|ns7.panasonic.com|140.212.97.21
 Sharp|Consumer Electronics|ns1.sharp.com|199.164.159.28
 Sharp|Consumer Electronics|ns2.sharp.com|199.164.160.25
 NextDNS|Ad-Blocking|dns1.nextdns.io|45.90.28.190
@@ -63,7 +59,6 @@ Spamhaus|DNS Blocklist|hideyoshi.spamhaus.org|162.159.24.35
 DNSWL|DNS Blocklist|zone-ns1.dnswl.org|168.119.229.146
 DNSWL|DNS Blocklist|zone-ns2.dnswl.org|94.130.169.93
 DNSWL|DNS Blocklist|zone-ns3.dnswl.org|178.79.182.197
-DNSWL|DNS Blocklist|zone-ns4.dnswl.org|173.255.240.115
 SpamRats|DNS Blocklist|ns.linuxmagic.com|104.128.145.1
 SpamRats|DNS Blocklist|ns2.linuxmagic.com|104.128.145.65
 SpamRats|DNS Blocklist|ns3.linuxmagic.com|65.39.244.13
@@ -103,15 +98,13 @@ NTT|ISP/Carrier|auth21.ns.gin.ntt.net|129.250.35.230
 NTT|ISP/Carrier|auth22.ns.gin.ntt.net|129.250.35.251
 Google Fiber|ISP/Carrier|ns-cloud-a1.googledomains.com|216.239.32.106
 Google Fiber|ISP/Carrier|ns-cloud-a2.googledomains.com|216.239.34.106
-Cox|ISP/Carrier|ns.east.cox.net|68.1.16.108
-Cox|ISP/Carrier|ns.west.cox.net|68.111.106.68
+Cox|ISP/Carrier|ns.east.cox.net|98.163.68.37
+Cox|ISP/Carrier|ns.west.cox.net|98.163.68.52
 Altafiber|ISP/Carrier|ns1.cinbell.com|161.155.111.57
 Altafiber|ISP/Carrier|ns2.cinbell.com|161.155.111.59
 MetroNet|ISP/Carrier|ns1.qservco.com|206.225.75.131
 MetroNet|ISP/Carrier|ns2.qservco.com|152.117.70.210
 T-Mobile|ISP/Carrier|ns10.tmobileus.net|208.54.99.244
-AT&T|ISP/Carrier|dns1.att.net|68.94.156.1
-AT&T|ISP/Carrier|dns2.att.net|68.94.157.1
 Windstream|ISP/Carrier|ns5-auth.windstream.net|172.64.52.11
 Windstream|ISP/Carrier|ns6-auth.windstream.net|172.64.53.106
 Midco|ISP/Carrier|dns3-410.midco.net|24.220.0.100
