@@ -69,6 +69,7 @@ def handler(event, context):
         "headers": {
             "content-type": "application/json",
             "cache-control": f"public, max-age={CACHE_SECONDS}",
+            "access-control-allow-origin": "https://dns.getstat.dev",
         },
         "body": cache["body"],
     }
