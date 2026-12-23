@@ -13,7 +13,7 @@ CACHE_SECONDS = 60
 NOTICE = (
     "Provided as-is under CC0. Collected automatically and not reviewed, so it may be wrong or incomplete. "
     "'Suspicious' means a change matched a published rule, not that anyone was hacked. "
-    "See https://dns.getstat.dev/country-codes#about"
+    "See https://dns.getstat.dev/#about"
 )
 
 table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])

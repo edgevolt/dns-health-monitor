@@ -3,26 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Global DNS Health</title>
-<meta name="description" content="Response times for 140+ public DNS servers, checked every 15 minutes from Oregon.">
-<link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+<title>dns.getstat.dev</title>
+<meta name="description" content="A public log of changes to the DNS servers behind every country-code domain, plus response times for 140+ public DNS servers.">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
-<main>
-<nav><b>DNS servers</b> · <a href="/country-codes">Country codes</a></nav>
-<h1>Global DNS Health</h1>
-<p id="status" role="status">Loading the latest results…</p>
-<p>Each server is asked for <code>example.com</code> every 15 minutes from AWS in Oregon. Times depend on distance from there. DOWN means the server didn't answer AWS within 2 seconds. Some networks only answer their own customers, so it may still be working for them.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Results">
-<table hidden>
-<thead>
-<tr><th>Provider</th><th>Nameserver</th><th>IP address</th><th>State</th><th class="n">Latest</th><th class="n">Min</th><th class="n">Avg</th><th class="n">Max</th><th>Last 10 checks</th></tr>
-</thead>
-</table>
-</div>
-<p class="legend"><b>.</b> under 20 ms &nbsp; <b>+</b> under 50 ms &nbsp; <b>*</b> under 100 ms &nbsp; <b>!</b> 100 ms or more &nbsp; <b>X</b> no answer. The newest check is on the right.</p>
-<footer><a href="https://github.com/edgevolt/dns-health-monitor">Source on GitHub</a> · <a href="https://getstat.dev">getstat.dev</a></footer>
-</main>
+<header>
+<nav class="in">
+<a class="brand" href="#" aria-label="dns.getstat.dev home">dns.getstat.dev<span>:</span><b>~</b><span>$</span><i></i></a>
+<a href="#" data-view="">Home</a>
+<a href="#country-codes" data-view="country-codes">Country codes</a>
+<a href="#servers" data-view="servers">DNS servers</a>
+<a href="#about" data-view="about">About the data</a>
+</nav>
+</header>
+<main id="view" class="in" tabindex="-1"><p>Loading the latest records…</p></main>
+<footer class="in">
+<p>Collected automatically and provided as-is. Labels follow <a href="#about">fixed rules</a>, and nobody reviews them. "Suspicious" doesn't mean hacked.</p>
+<p><a href="https://github.com/edgevolt/dns-health-monitor">Source on GitHub</a> · <a href="https://getstat.dev">getstat.dev</a></p>
+</footer>
 </body>
 </html>

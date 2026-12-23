@@ -3,7 +3,6 @@ dns_history.log
 *.html
 *.tmp
 !public/index.html
-!public/country-codes.html
 
 # Records from running zone_check.py locally
 zone-data/
