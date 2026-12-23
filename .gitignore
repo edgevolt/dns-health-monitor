@@ -3,3 +3,7 @@ dns_history.log
 *.html
 *.tmp
 !public/index.html
+
+# Records from running zone_check.py locally
+zone-data/
+__pycache__/

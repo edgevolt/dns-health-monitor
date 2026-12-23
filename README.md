@@ -33,7 +33,11 @@ A hosted version runs at **https://dns.getstat.dev**. You don't need to install 
 - **API**: A second Lambda function serves the last 10 checks as JSON at `https://api.getstat.dev/dns-health`. It lists only the servers in the newest check, with each one's trend and min/avg/max from all 10. Responses are cached for 60 seconds.
 - **Page**: The static page in `public/` loads the API and refreshes every 5 minutes.
 
-Both functions run from one container image (`Dockerfile`, with `handler.py` and `api.py`).
+- **Country-code log** (in progress): A third Lambda function, `zone_check.py`, reads the public [root zone](https://www.iana.org/domains/root/files) every hour and records changes to the servers behind every country-code domain, such as `.gh` and `.uk`. It saves the records to a private S3 bucket. They aren't on the page yet.
+
+All three functions run from one container image (`Dockerfile`, with `handler.py`, `api.py` and `zone_check.py`).
+
+To try the country-code check on your own computer, run `python3 zone_check.py`. Without a `BUCKET_NAME` setting, it saves to a local `zone-data` folder. Run its tests with `python3 -m unittest discover tests`.
 
 ## 📋 Requirements
 
