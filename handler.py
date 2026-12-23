@@ -9,6 +9,9 @@ from pathlib import Path
 
 SERVERS_FILE = Path(__file__).with_name("servers.txt")
 WORKERS = 3
+RECHECKS = 2
+RECHECK_PAUSE_SECONDS = 3
+RECHECK_WORKERS = 10
 KEEP_DAYS = 7
 
 
@@ -40,6 +43,25 @@ def check(server):
     return {**server, "state": "DOWN"}
 
 
+def check_all(servers):
+    """Check every server, then try the silent ones again, since a single lost packet isn't an outage."""
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        results = list(pool.map(check, servers))
+
+    recovered = 0
+    for _ in range(RECHECKS):
+        silent = [index for index, result in enumerate(results) if result["state"] == "DOWN"]
+        if not silent:
+            break
+        time.sleep(RECHECK_PAUSE_SECONDS)
+        with ThreadPoolExecutor(max_workers=RECHECK_WORKERS) as pool:
+            again = pool.map(check, [servers[index] for index in silent])
+            for index, result in zip(silent, again):
+                results[index] = result
+                recovered += result["state"] == "UP"
+    return results, recovered
+
+
 def save(results, now):
     import boto3
 
@@ -62,8 +84,7 @@ def save(results, now):
 def handler(event, context):
     now = datetime.now(timezone.utc)
     started = time.monotonic()
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        results = list(pool.map(check, load_servers()))
+    results, recovered = check_all(load_servers())
 
     up = sum(result["state"] == "UP" for result in results)
     if up == 0:
@@ -76,6 +97,7 @@ def handler(event, context):
         "checked": len(results),
         "up": up,
         "down": len(results) - up,
+        "answered_on_recheck": recovered,
         "seconds": round(time.monotonic() - started, 1),
         "saved": "TABLE_NAME" in os.environ,
     }
