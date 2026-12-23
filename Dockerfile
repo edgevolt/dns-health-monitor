@@ -2,6 +2,6 @@ FROM public.ecr.aws/lambda/python:3.14@sha256:ac9733382b5be786342d4b61733b9ffac4
 
 RUN dnf install -y bind-utils && dnf clean all
 
-COPY servers.txt handler.py api.py zone_check.py ${LAMBDA_TASK_ROOT}/
+COPY servers.txt names.txt handler.py api.py zone_check.py name_check.py ${LAMBDA_TASK_ROOT}/
 
 CMD ["handler.handler"]

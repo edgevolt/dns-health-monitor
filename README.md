@@ -29,14 +29,16 @@ A portable shell script that monitors the health and performance of more than 13
 
 A hosted version runs at **https://dns.getstat.dev**. You don't need to install anything to use it.
 
-- **Checker**: An AWS Lambda function in Oregon (`us-west-2`) checks every server in `servers.txt` every 15 minutes, using `dig` with a 2-second timeout, and saves the results to DynamoDB. Results are kept for 7 days.
+- **Checker**: An AWS Lambda function in Oregon (`us-west-2`) checks every server in `servers.txt` every 15 minutes, using `dig` with a 2-second timeout. A server that doesn't answer gets two more tries, a few seconds apart, before it counts as DOWN. It saves the results to DynamoDB. Results are kept for 7 days.
 - **API**: A second Lambda function serves the last 10 checks as JSON at `https://api.getstat.dev/dns-health`. It lists only the servers in the newest check, with each one's trend and min/avg/max from all 10. Responses are cached for 60 seconds.
-- **Page**: The static page in `public/` loads both APIs and refreshes every 5 minutes. Its fonts, IBM Plex, are included under the SIL Open Font License.
-- **Country-code log**: A third Lambda function, `zone_check.py`, reads the public [root zone](https://www.iana.org/domains/root/files) every hour and records changes to the servers behind every country-code domain, such as `.gh` and `.uk`. It saves the records to a private S3 bucket. The API serves them at `https://api.getstat.dev/country-codes`, and the page shows them. The data is provided as-is under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Page**: The static page in `public/` loads the API and refreshes every 5 minutes. Its fonts, IBM Plex, are included under the SIL Open Font License.
+- **Country-code log**: A third Lambda function, `zone_check.py`, reads the public [root zone](https://www.iana.org/domains/root/files) every hour and records changes to the servers behind every country-code domain, such as `.gh` and `.uk`. It saves the records to a private S3 bucket.
+- **Well-known names**: A fourth Lambda function, `name_check.py`, asks each country code's own servers every 15 minutes who runs the names in `names.txt`, such as `google.com.gh`. It records changes and labels them with fixed rules.
+- **Data**: The API serves the records at `https://api.getstat.dev/country-codes` and `https://api.getstat.dev/names`, and feeds of changes at `https://api.getstat.dev/feeds/all.xml` and `https://api.getstat.dev/feeds/suspicious.xml` (or `.json`). The data is provided as-is under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-All three functions run from one container image (`Dockerfile`, with `handler.py`, `api.py` and `zone_check.py`).
+All four functions run from one container image (`Dockerfile`, with `handler.py`, `api.py`, `zone_check.py` and `name_check.py`).
 
-To try the country-code check on your own computer, run `python3 zone_check.py`. Without a `BUCKET_NAME` setting, it saves to a local `zone-data` folder. Run its tests with `python3 -m unittest discover tests`.
+To try the checks on your own computer, run `python3 zone_check.py` and then `python3 name_check.py`, which needs `dig`. Without a `BUCKET_NAME` setting, they save to a local `zone-data` folder. Run its tests with `python3 -m unittest discover tests`.
 
 ## 📋 Requirements
 

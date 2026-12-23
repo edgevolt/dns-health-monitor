@@ -221,7 +221,7 @@ code,
 
 .row {
   display: grid;
-  grid-template-columns: 92px 52px 1fr auto;
+  grid-template-columns: 60px minmax(52px, 2fr) 3fr auto;
   gap: 4px 14px;
   align-items: baseline;
   padding: 11px 0;
@@ -230,9 +230,36 @@ code,
   text-decoration: none;
 }
 
+.two > :last-child .row {
+  grid-template-columns: 60px 1fr;
+}
+
+.two > :last-child .row > :nth-child(n + 3) {
+  grid-column: 2;
+  justify-self: start;
+}
+
 .row:hover,
+.watched:hover,
 .incident:hover {
   background: var(--quiet);
+}
+
+.watched {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.wrap,
+.row b {
+  overflow-wrap: anywhere;
 }
 
 .incident {
@@ -480,11 +507,14 @@ tbody th {
   }
 
   .row {
-    grid-template-columns: 80px 44px 1fr;
+    grid-template-columns: 60px 1fr;
+  }
+
+  .row > :nth-child(n + 3) {
+    grid-column: 2;
   }
 
   .row .tag {
-    grid-column: 3;
     justify-self: start;
   }
 }

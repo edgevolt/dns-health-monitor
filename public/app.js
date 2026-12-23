@@ -9,6 +9,8 @@ const RESEARCHER = "https://groups.google.com/a/mozilla.org/g/dev-security-polic
 const NAMES = { su: "Former Soviet Union" };
 const RULES = {
   "full replacement": ["Full replacement", "every name server was replaced at once, and none of the old addresses are still in use."],
+  "brand leaves home": ["Brand leaves home", "a big brand's name points to a server never seen for that brand before."],
+  "moving together": ["Moving together", "unrelated names in one country code moved to the same new servers within 24 hours."],
   "quick reversal": ["Quick reversal", "the change was undone within 7 days."],
 };
 const LABELS = { suspicious: "Suspicious", routine: "Routine", none: "No change" };
@@ -18,6 +20,7 @@ const regions = new Intl.DisplayNames(["en"], { type: "region", fallback: "none"
 
 const sources = {
   zone: { path: "/country-codes", staleMinutes: 130, data: null, failed: false },
+  names: { path: "/names", staleMinutes: 45, data: null, failed: false },
   servers: { path: "/dns-health", staleMinutes: 45, data: null, failed: false },
 };
 let search = "";
@@ -60,6 +63,17 @@ function tag(label) {
   return element("span", LABELS[label] ?? label, `tag ${label}`);
 }
 
+function subject(change) {
+  return change.name ?? `.${change.country_code}`;
+}
+
+// Changes to country codes and to watched names, newest first.
+function allChanges() {
+  return [...(sources.zone.data?.changes ?? []), ...(sources.names.data?.changes ?? [])].sort((a, b) =>
+    b.first_seen.localeCompare(a.first_seen)
+  );
+}
+
 function describe(change) {
   const before = change.before.servers;
   const after = change.after.servers;
@@ -73,7 +87,8 @@ function describe(change) {
     if (removed) parts.push(`removed ${count(removed, "server")}`);
     if (added) parts.push(`added ${count(added, "server")}`);
   }
-  if (moved) parts.push(`new addresses for ${count(moved, "name server")}`);
+  if (moved && !change.name) parts.push(`new addresses for ${count(moved, "name server")}`);
+  if (change.name && change.kinds.includes("addresses")) parts.push("website address changed");
   if (change.kinds.includes("dnssec")) parts.push("DNSSEC keys changed");
   const text = parts.join(", ");
   return text[0].toUpperCase() + text.slice(1);
@@ -108,7 +123,7 @@ function changeRow(change) {
   return link(
     [
       element("span", time(change.first_seen, { month: "short", day: "numeric" }), "muted small"),
-      element("b", `.${change.country_code}`, "mono"),
+      element("b", subject(change), "mono"),
       element("span", describe(change)),
       tag(change.label),
     ],
@@ -162,8 +177,10 @@ function home() {
       element("div", [element("div", [element("h1", "Country-code DNS log"), waiting(sources.zone)]), element("div", serverSummary())], "two"),
     ];
   }
+  const changes = allChanges();
+  const watched = sources.names.data;
   const oldest = Date.now() - ALERT_DAYS * 24 * 60 * 60 * 1000;
-  const alerts = data.changes.filter(
+  const alerts = changes.filter(
     (change) => change.label === "suspicious" && new Date(change.first_seen) >= oldest
   ).length;
   return [
@@ -174,19 +191,28 @@ function home() {
           element("h1", alerts ? `${count(alerts, "suspicious change")} in the last ${ALERT_DAYS} days` : "Nothing suspicious right now"),
           element(
             "p",
-            `This log checks who runs the DNS for all ${Object.keys(data.country_codes).length} country codes every hour, and records every change. Most changes are routine.`
+            `This log checks who runs the DNS for all ${Object.keys(data.country_codes).length} country codes every hour${
+              watched ? `, and for ${Object.keys(watched.names).length.toLocaleString()} well-known names under them every 15 minutes` : ""
+            }. It records every change, and most are routine.`
           ),
-          freshness(sources.zone),
+          freshness(watched ? sources.names : sources.zone),
+          sources.names.failed ? element("p", "The well-known names couldn't be loaded.", "small problem") : "",
         ]),
         element("div", [
           element("h2", "What to expect"),
           element("dl", [
-            element("dt", "All changes"),
-            element("dd", "About 14 a month, mostly routine"),
-            element("dt", "Suspicious"),
-            element("dd", "Rare. The rules matched nothing in the 2025 archive"),
+            element("dt", "Country codes"),
+            element("dd", "About 14 changes a month, mostly routine, based on public archives from 2025"),
+            element("dt", "Names"),
+            element("dd", `Not known yet. Counting began ${STARTED}`),
           ]),
-          element("p", "Based on public archives from March to October 2025.", "small muted"),
+          element("p", [
+            "Follow along by RSS: ",
+            link("suspicious changes", `${API}/feeds/suspicious.xml`),
+            " or ",
+            link("all changes", `${API}/feeds/all.xml`),
+            ".",
+          ]),
         ]),
       ],
       "two"
@@ -196,7 +222,7 @@ function home() {
       [
         element("div", [
           element("h2", "Latest changes"),
-          ...changeRows(data.changes.slice(0, RECENT)),
+          ...changeRows(changes.slice(0, RECENT)),
           element("p", link("See every country code", "#country-codes"), "back"),
         ]),
         element("div", [...incidents(), element("div", serverSummary(), "section")]),
@@ -210,8 +236,9 @@ function countryCodes() {
   const { data } = sources.zone;
   if (!data) return [element("h1", "Every country code, and who runs it"), waiting(sources.zone)];
   const codes = Object.keys(data.country_codes);
+  const changes = allChanges();
   const labels = {};
-  for (const change of data.changes) {
+  for (const change of changes) {
     if (labels[change.country_code] !== "suspicious") labels[change.country_code] = change.label;
   }
 
@@ -258,12 +285,12 @@ function countryCodes() {
 
   return [
     element("h1", "Every country code, and who runs it"),
-    element("p", `${codes.length} country codes, colored by whether they've changed since ${STARTED}. Pick one to see who runs it.`),
+    element("p", `${codes.length} country codes, colored by whether they or their watched names have changed since ${STARTED}. Pick one to see who runs it.`),
     freshness(sources.zone),
     element("div", [input, ...buttons], "tools"),
     element("div", tiles.map((item) => item.tile), "grid"),
     empty,
-    element("div", [element("h2", "All recorded changes"), ...changeRows(data.changes)], "section"),
+    element("div", [element("h2", "All recorded changes"), ...changeRows(changes)], "section"),
   ];
 }
 
@@ -277,6 +304,14 @@ function records(state, other, className) {
     ]);
     return element("div", [mark(host, other && !others), element("small", list.length ? list : "address not in the root zone")], "record");
   });
+  if (!state.ds) {
+    const site = state.site.map((address) => element("div", mark(address, other && !other.site.includes(address)), "record"));
+    const none = site.length ? "None of its own. The zone above it answers for this name." : "None listed";
+    return [
+      ...(servers.length ? servers : [element("p", none, "muted")]),
+      ...(site.length ? [element("h3", "Website address"), ...site] : []),
+    ];
+  }
   const keys = state.ds.map((key) => element("div", mark(key, other && !other.ds.includes(key)), "record"));
   return [
     ...(servers.length ? servers : [element("p", "None listed", "muted")]),
@@ -288,7 +323,8 @@ function records(state, other, className) {
 function country(code) {
   const { data } = sources.zone;
   const state = data.country_codes[code];
-  const changes = data.changes.filter((change) => change.country_code === code);
+  const changes = allChanges().filter((change) => change.country_code === code);
+  const names = Object.entries(sources.names.data?.names ?? {}).filter(([, item]) => item.country_code === code);
   return [
     link("All country codes", "#country-codes", "back"),
     element(
@@ -312,7 +348,41 @@ function country(code) {
       "div",
       [
         element("div", [element("h2", "Who runs it"), ...(state ? records(state) : [])]),
-        element("div", [element("h2", "Change history"), ...changeRows(changes)]),
+        element("div", [
+          element("h2", "Watched names"),
+          ...(sources.names.data
+            ? names.map(([name, item]) =>
+                link([element("b", name, "mono"), element("span", item.category, "muted small")], `#${name}`, "watched")
+              )
+            : [waiting(sources.names)]),
+          sources.names.data && !names.length ? element("p", "None yet.", "muted") : "",
+          element("h2", "Change history"),
+          ...changeRows(changes),
+        ]),
+      ],
+      "two"
+    ),
+  ];
+}
+
+function namePage(name) {
+  const state = sources.names.data.names[name];
+  const code = state.country_code;
+  const operator = "This may be the country code operator's own site. The address was guessed, so it could belong to someone else.";
+  return [
+    link(`.${code}, ${countryName(code)}`, `#${code}`, "back"),
+    element("h1", name, "wrap"),
+    element("p", [element("span", state.category, "tag"), ` According to .${code}'s own DNS servers, asked every 15 minutes.`]),
+    element("p", ["Last answer: ", time(state.seen)], "small muted"),
+    ...(state.category === "Operator" ? [element("p", operator, "small muted")] : []),
+    element(
+      "div",
+      [
+        element("div", [element("h2", "Who runs its DNS"), ...records(state)]),
+        element("div", [
+          element("h2", "Change history"),
+          ...changeRows(allChanges().filter((change) => change.name === name)),
+        ]),
       ],
       "two"
     ),
@@ -323,9 +393,10 @@ function changePage(change) {
   const code = change.country_code;
   const related = change.reverses ?? change.reversed_by;
   const what = describe(change);
+  const name = subject(change);
   return [
-    link(`.${code}, ${countryName(code)}`, `#${code}`, "back"),
-    element("h1", `.${code}: ${what.startsWith("DNSSEC") ? what : what[0].toLowerCase() + what.slice(1)}`),
+    link(change.name ?? `.${code}, ${countryName(code)}`, `#${change.name ?? code}`, "back"),
+    element("h1", `${name}: ${what.startsWith("DNSSEC") ? what : what[0].toLowerCase() + what.slice(1)}`, "wrap"),
     element("p", [tag(change.label), change.rules.length ? " It matched the rules below." : " It matched none of the rules for suspicious changes."]),
     element(
       "div",
@@ -345,9 +416,16 @@ function changePage(change) {
             element("dd", time(change.last_seen_before)),
             element("dt", "First seen after"),
             element("dd", time(change.first_seen)),
-            element("dt", "Root zone versions"),
-            element("dd", `${change.serial_before} and ${change.serial_after}`, "mono"),
+            ...(change.name
+              ? [element("dt", "Country code"), element("dd", link(`.${code}, ${countryName(code)}`, `#${code}`))]
+              : [
+                  element("dt", "Root zone versions"),
+                  element("dd", `${change.serial_before} and ${change.serial_after}`, "mono"),
+                ]),
           ]),
+          ...(change.servers_disagree
+            ? [element("p", `.${code}'s servers gave different answers, so "After" combines them.`)]
+            : []),
           ...(change.rules.length
             ? [
                 element("h2", "Why it was labeled suspicious"),
@@ -366,7 +444,7 @@ function changePage(change) {
         ]),
         element("div", [
           element("h2", "Cite this record"),
-          element("pre", `dns.getstat.dev, .${code} change, first seen ${change.first_seen}. https://dns.getstat.dev/#${change.id}`),
+          element("pre", `dns.getstat.dev, ${name} change, first seen ${change.first_seen}. https://dns.getstat.dev/#${change.id}`),
         ]),
       ],
       "two"
@@ -432,7 +510,7 @@ function dnsServers() {
     element("p", [
       "Each server is asked for ",
       element("code", "example.com"),
-      " every 15 minutes from AWS in Oregon. Times depend on distance from there. DOWN means the server didn't answer AWS within 2 seconds. Some networks only answer their own customers, so it may still be working for them.",
+      " every 15 minutes from AWS in Oregon. Times depend on distance from there. DOWN means the server didn't answer AWS three times in a row, a few seconds apart. Some networks only answer their own customers, so it may still be working for them.",
     ]),
     freshness(sources.servers),
     serverTable(data.servers),
@@ -484,7 +562,7 @@ function september() {
         ]),
         element("div", [
           element("h2", "Would this log have shown it?"),
-          element("p", "Probably not yet. Reports describe changes to selected names inside each country code. This log only sees changes to the country codes themselves."),
+          element("p", "Possibly, if it had been running. It now asks each country code's servers about names like google.com.gh every 15 minutes. It would have shown a change to who runs those names, but not changes to other records or to names it doesn't watch."),
           element("h2", "What isn't known"),
           list(["Exactly which DNS records changed, and to what", "How the registries were compromised", "Every name that was affected"]),
         ]),
@@ -507,17 +585,20 @@ function about() {
             link("root zone", "https://www.iana.org/domains/root/files"),
             ". Someone who takes over those servers can redirect websites and email across a whole country. Every hour, this log reads the root zone and records any change to those servers, their addresses or their DNSSEC keys.",
           ]),
+          element("p", "Every 15 minutes, it also asks each country code's own servers who runs a list of well-known names, such as google.com.gh. The list covers big brands, sites that probably belong to the operators, and a few local ones. If an answer changes, it asks every server again before recording anything."),
           element("p", `Recording began on ${STARTED}.`),
           element("h2", "How changes are labeled"),
-          element("p", [tag("suspicious"), " The change matches either of these rules:"]),
+          element("p", [tag("suspicious"), " The change matches any of these rules:"]),
           list([
-            [element("b", "Full replacement: "), "every name server is replaced at once, and none of the old addresses are still in use."],
+            [element("b", "Full replacement: "), "every name server is replaced at once, and none of the old addresses are still in use. Moves between servers already known for the same brand don't count."],
+            [element("b", "Brand leaves home: "), "a big brand's name points to a server never seen for that brand before. A brand moving in five or more country codes at once doesn't count."],
+            [element("b", "Moving together: "), "two or more unrelated names in one country code move to the same new servers within 24 hours."],
             [element("b", "Quick reversal: "), "the change is undone within 7 days. Both changes are marked."],
           ]),
           element("p", [tag("routine"), " Everything else."]),
           element("h2", "What it can miss"),
           list([
-            "A hijack of a single site, such as one bank or government domain",
+            "A hijack of a name that isn't on the list",
             "A change that is made and undone between two checks",
             "Whether a change was planned",
           ]),
@@ -526,7 +607,8 @@ function about() {
           element("h2", "Provided as-is"),
           element("p", "This data is collected automatically, isn't reviewed, and may be wrong or incomplete. \"Suspicious\" means that a change matched a published rule. It doesn't mean that anyone was hacked, and it isn't an accusation against anyone. Check it yourself before relying on it."),
           element("h2", "Get the data"),
-          element("p", ["All of the country-code records are available as ", link("JSON", `${API}/country-codes`), "."]),
+          element("p", ["Records as JSON: ", link("country codes", `${API}/country-codes`), " and ", link("watched names", `${API}/names`), "."]),
+          element("p", ["Every change: ", link("RSS", `${API}/feeds/all.xml`), " or ", link("JSON Feed", `${API}/feeds/all.json`), ". Suspicious changes only: ", link("RSS", `${API}/feeds/suspicious.xml`), " or ", link("JSON Feed", `${API}/feeds/suspicious.json`), ". Each feed gets one test entry a month, so you can tell that it works."]),
           element("p", ["They're free to use for any purpose under ", link("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"), ". Credit is welcome but not required."]),
           element("h2", "Report a mistake"),
           element("p", ["If something looks wrong, please ", link("open an issue on GitHub", "https://github.com/edgevolt/dns-health-monitor/issues"), "."]),
@@ -549,8 +631,10 @@ function currentPage(id) {
   if (Object.hasOwn(VIEWS, id)) return [VIEWS[id][0], VIEWS[id][1]()];
   const { data } = sources.zone;
   if (!data) return ["", [waiting(sources.zone)]];
-  const change = data.changes.find((item) => item.id === id);
-  if (change) return [`.${change.country_code} change`, changePage(change)];
+  const change = allChanges().find((item) => item.id === id);
+  if (change) return [`${subject(change)} change`, changePage(change)];
+  if (Object.hasOwn(sources.names.data?.names ?? {}, id)) return [id, namePage(id)];
+  if (id.includes(".") && !sources.names.data) return ["", [waiting(sources.names)]];
   if (Object.hasOwn(data.country_codes, id) || data.changes.some((item) => item.country_code === id)) {
     return [`.${id}, ${countryName(id)}`, country(id)];
   }

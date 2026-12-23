@@ -46,7 +46,7 @@ jobs:
 
       - name: Update the functions
         run: |
-          for FUNCTION in "$NAME" "$NAME-api" "$NAME-zone"; do
+          for FUNCTION in "$NAME" "$NAME-api" "$NAME-zone" "$NAME-names"; do
             aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$IMAGE" --query LastUpdateStatus --output text
             aws lambda wait function-updated --function-name "$FUNCTION"
           done
@@ -61,3 +61,7 @@ jobs:
           aws lambda invoke --function-name "$NAME-zone" zone.json
           cat zone.json
           grep -q '"saved": true' zone.json
+          # The first run asks every server about every name, which can take a few minutes.
+          aws lambda invoke --cli-read-timeout 320 --function-name "$NAME-names" names.json
+          cat names.json
+          grep -q '"saved": true' names.json
