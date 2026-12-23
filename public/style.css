@@ -70,6 +70,50 @@ tbody th {
 }
 
 .down,
-.problem {
+.problem,
+.suspicious {
   color: var(--down);
+}
+
+nav {
+  margin-bottom: 20px;
+}
+
+h2 {
+  margin: 28px 0 4px;
+  font-size: 17px;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 0 32px;
+}
+
+.compare ul,
+.notice ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.compare li {
+  overflow-wrap: anywhere;
+}
+
+.changed {
+  font-weight: bold;
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 2px 16px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice {
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
 }

@@ -32,8 +32,7 @@ A hosted version runs at **https://dns.getstat.dev**. You don't need to install 
 - **Checker**: An AWS Lambda function in Oregon (`us-west-2`) checks every server in `servers.txt` every 15 minutes, using `dig` with a 2-second timeout, and saves the results to DynamoDB. Results are kept for 7 days.
 - **API**: A second Lambda function serves the last 10 checks as JSON at `https://api.getstat.dev/dns-health`. It lists only the servers in the newest check, with each one's trend and min/avg/max from all 10. Responses are cached for 60 seconds.
 - **Page**: The static page in `public/` loads the API and refreshes every 5 minutes.
-
-- **Country-code log** (in progress): A third Lambda function, `zone_check.py`, reads the public [root zone](https://www.iana.org/domains/root/files) every hour and records changes to the servers behind every country-code domain, such as `.gh` and `.uk`. It saves the records to a private S3 bucket. They aren't on the page yet.
+- **Country-code log**: A third Lambda function, `zone_check.py`, reads the public [root zone](https://www.iana.org/domains/root/files) every hour and records changes to the servers behind every country-code domain, such as `.gh` and `.uk`. It saves the records to a private S3 bucket. The API serves them at `https://api.getstat.dev/country-codes`, and **https://dns.getstat.dev/country-codes** shows them. The data is provided as-is under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 All three functions run from one container image (`Dockerfile`, with `handler.py`, `api.py` and `zone_check.py`).
 

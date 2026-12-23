@@ -6,11 +6,18 @@ from datetime import datetime, timedelta, timezone
 import boto3
 from boto3.dynamodb.conditions import Key
 
+from zone_check import Storage
+
 RUNS = 10
 CACHE_SECONDS = 60
+NOTICE = (
+    "Provided as-is under CC0. Collected automatically and not reviewed, so it may be wrong or incomplete. "
+    "'Suspicious' means a change matched a published rule, not that anyone was hacked. "
+    "See https://dns.getstat.dev/country-codes#about"
+)
 
 table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
-cache = {"body": None, "until": 0}
+cache = {}
 
 
 def recent_results():
@@ -62,10 +69,27 @@ def summarize(runs):
     }
 
 
+def dns_health():
+    return summarize(recent_results())
+
+
+def country_codes():
+    storage = Storage()
+    latest = storage.read("latest.json", None)
+    if latest is None:
+        raise RuntimeError("There are no country-code records to show")
+    return {"notice": NOTICE, **latest, "changes": storage.read("changes.json", [])}
+
+
+ROUTES = {"GET /country-codes": country_codes}
+
+
 def handler(event, context):
-    if time.time() >= cache["until"]:
-        cache["body"] = json.dumps(summarize(recent_results()))
-        cache["until"] = time.time() + CACHE_SECONDS
+    build = ROUTES.get(event.get("routeKey"), dns_health)
+    body, until = cache.get(build, (None, 0))
+    if time.time() >= until:
+        body = json.dumps(build())
+        cache[build] = (body, time.time() + CACHE_SECONDS)
     return {
         "statusCode": 200,
         "headers": {
@@ -73,5 +97,5 @@ def handler(event, context):
             "cache-control": f"public, max-age={CACHE_SECONDS}",
             "access-control-allow-origin": "https://dns.getstat.dev",
         },
-        "body": cache["body"],
+        "body": body,
     }
