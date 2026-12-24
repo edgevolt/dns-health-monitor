@@ -731,7 +731,6 @@ function downloads() {
   const today = new Date().toISOString().slice(0, 10);
   const files = [
     ["Every change", [["CSV", "/data/changes.csv"], ["JSON", "/data/changes.json"]], "Each change since the log began, with the before, the after and the label."],
-    ["One change", [], "The full record, including each server's raw answer. It's linked from the change's own page."],
     ["Country codes on a day", [["JSON", `/data/country-codes/${today}.json`]], "Who ran every country code at the first check of the day."],
     ["Watched names on a day", [["JSON", `/data/names/${today}.json`]], "Who ran every watched name at the first check of the day."],
     ["Check log for a day", [["CSV", `/data/checks/${today}.csv`]], "When each check ran, and which names didn't answer. Missing times are gaps in the record."],
@@ -761,6 +760,8 @@ function downloads() {
         element("div", [
           element("h2", "Other days"),
           element("p", `Daily files begin on ${STARTED}. Change the date in the address to get another day. Days and times are in UTC, so the newest day can be missing for a few minutes after midnight UTC.`),
+          element("h2", "A single change"),
+          element("p", "Each change's own page links to its full record, including each server's raw answer."),
           element("h2", "What the fields mean"),
           element("dl", [
             element("dt", "last_seen_before"),
