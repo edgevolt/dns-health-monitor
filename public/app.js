@@ -194,7 +194,7 @@ function home() {
           element("h1", alerts ? `${count(alerts, "suspicious change")} in the last ${ALERT_DAYS} days` : "Nothing suspicious right now"),
           element(
             "p",
-            `This log checks who runs the DNS for all ${Object.keys(data.country_codes).length} country codes every hour${
+            `This log checks the name servers for all ${Object.keys(data.country_codes).length} country codes every hour${
               watched ? `, and for ${Object.keys(watched.names).length.toLocaleString()} well-known names under them every 15 minutes` : ""
             }. It records every change, and most are routine.`
           ),
@@ -237,7 +237,7 @@ function home() {
 
 function countryCodes() {
   const { data } = sources.zone;
-  if (!data) return [element("h1", "Every country code, and who runs it"), waiting(sources.zone)];
+  if (!data) return [element("h1", "Every country code and its name servers"), waiting(sources.zone)];
   const codes = Object.keys(data.country_codes);
   const changes = allChanges();
   const labels = {};
@@ -287,8 +287,8 @@ function countryCodes() {
   apply();
 
   return [
-    element("h1", "Every country code, and who runs it"),
-    element("p", `${codes.length} country codes, colored by whether they or their watched names have changed since ${STARTED}. Pick one to see who runs it.`),
+    element("h1", "Every country code and its name servers"),
+    element("p", `${codes.length} country codes, colored by whether they or their watched names have changed since ${STARTED}. Pick one to see its name servers.`),
     freshness(sources.zone),
     element("div", [input, ...buttons], "tools"),
     element("div", tiles.map((item) => item.tile), "grid"),
@@ -350,7 +350,7 @@ function country(code) {
     element(
       "div",
       [
-        element("div", [element("h2", "Who runs it"), ...(state ? records(state) : [])]),
+        element("div", [element("h2", "Name servers"), ...(state ? records(state) : [])]),
         element("div", [
           element("h2", "Watched names"),
           ...(sources.names.data
@@ -427,7 +427,7 @@ function namePage(name) {
     element(
       "div",
       [
-        element("div", [element("h2", "Who runs its DNS"), ...records(state), element("h2", "Certificates"), ...certificateSection(name)]),
+        element("div", [element("h2", "Current DNS records"), ...records(state), element("h2", "Certificates"), ...certificateSection(name)]),
         element("div", [
           element("h2", "Change history"),
           ...changeRows(allChanges().filter((change) => change.name === name)),
@@ -615,7 +615,7 @@ function may() {
         ]),
         element("div", [
           element("h2", "Would this log have shown it?"),
-          element("p", "Possibly, if it had been running. It now asks Uganda's servers about names like google.co.ug every 15 minutes. It would have shown a change to who runs those names, but not changes to other records or to names it doesn't watch."),
+          element("p", "Possibly, if it had been running. It now asks Uganda's servers about names like google.co.ug every 15 minutes. It would have shown a change to those names' own name servers, but not changes to other records or to names it doesn't watch."),
           element("h2", "What this page doesn't know"),
           list(["Exactly which DNS records changed, and to what", "How the hijack was done", "Every name that was affected"]),
         ]),
@@ -665,7 +665,7 @@ function september() {
         ]),
         element("div", [
           element("h2", "Would this log have shown it?"),
-          element("p", "Possibly, if it had been running. It now asks each country code's servers about names like google.com.gh every 15 minutes. It would have shown a change to who runs those names, but not changes to other records or to names it doesn't watch."),
+          element("p", "Possibly, if it had been running. It now asks each country code's servers about names like google.com.gh every 15 minutes. It would have shown a change to those names' own name servers, but not changes to other records or to names it doesn't watch."),
           element("h2", "What isn't known"),
           list(["Exactly which DNS records changed, and to what", "How the registries were compromised", "Every name that was affected"]),
         ]),
@@ -688,7 +688,7 @@ function about() {
             link("root zone", "https://www.iana.org/domains/root/files"),
             ". Someone who takes over those servers can redirect websites and email across a whole country. Every hour, this log reads the root zone and records any change to those servers, their addresses or their DNSSEC keys.",
           ]),
-          element("p", "Every 15 minutes, it also asks each country code's own servers who runs a list of well-known names, such as google.com.gh. The list covers big brands, sites that probably belong to the operators, and a few local ones. If an answer changes, it asks every server again before recording anything."),
+          element("p", "Every 15 minutes, it also asks each country code's own servers which name servers are listed for well-known names, such as google.com.gh. The list covers big brands, sites that probably belong to the operators, and a few local ones. If an answer changes, it asks every server again before recording anything."),
           element("p", [
             "It also looks up each name's certificates, the files that prove a website is genuine, in public logs through ",
             link("SSLMate", "https://sslmate.com/ct_search_api/"),
@@ -730,19 +730,20 @@ function about() {
 function downloads() {
   const today = new Date().toISOString().slice(0, 10);
   const files = [
-    ["Every change", [["CSV", "/data/changes.csv"], ["JSON", "/data/changes.json"]], "Each change since the log began, with the before, the after and the label."],
-    ["Country codes on a day", [["JSON", `/data/country-codes/${today}.json`]], "Who ran every country code at the first check of the day."],
-    ["Watched names on a day", [["JSON", `/data/names/${today}.json`]], "Who ran every watched name at the first check of the day."],
-    ["Check log for a day", [["CSV", `/data/checks/${today}.csv`]], "When each check ran, and which names didn't answer. Missing times are gaps in the record."],
-    ["Watch list", [["CSV", "/data/watch-list.csv"]], "Which names are watched, and since when."],
-    ["Latest records", [["Country codes", "/country-codes"], ["Names", "/names"]], "The newest answers and every change, as JSON."],
-    ["Feed of every change", [["RSS", "/feeds/all.xml"], ["JSON", "/feeds/all.json"]], "One test entry a month shows that it works."],
-    ["Feed of suspicious changes", [["RSS", "/feeds/suspicious.xml"], ["JSON", "/feeds/suspicious.json"]], "The same, without the routine ones."],
+    ["Every change", [["CSV", "/data/changes.csv"], ["JSON", "/data/changes.json"]], "Every recorded change to a country code or watched name since the log began: what kind it was, the old and new name servers, when it was seen, and whether it was labeled routine or suspicious."],
+    ["Country codes, daily snapshot", [["JSON", `/data/country-codes/${today}.json`]], "The name servers, their addresses and the DNSSEC keys for every country code, such as .gh, at the first check of the day."],
+    ["Watched names, daily snapshot", [["JSON", `/data/names/${today}.json`]], "The name servers for every watched name, such as google.com.gh, at the first check of the day. A name without its own name servers has its website address instead."],
+    ["Check log, daily", [["CSV", `/data/checks/${today}.csv`]], "When each check ran, how many changes it found, and which names got no answer. If a time is missing, no check ran then."],
+    ["Watch list", [["CSV", "/data/watch-list.csv"]], "The well-known names this site checks, such as google.com.gh, with each one's country code, category and start date."],
+    ["Latest records", [["Country codes", "/country-codes"], ["Names", "/names"]], "The newest name servers for every country code or watched name, plus every change so far, as JSON. This is what the website itself loads."],
+    ["Feed of every change", [["RSS", "/feeds/all.xml"], ["JSON", "/feeds/all.json"]], "For a feed reader, to hear about new changes. One test entry a month shows that the feed works."],
+    ["Feed of suspicious changes", [["RSS", "/feeds/suspicious.xml"], ["JSON", "/feeds/suspicious.json"]], "The same feed, with only the changes labeled suspicious."],
   ];
   return [
     link("About the data", "#about", "back"),
     element("h1", "Get the data"),
     element("p", "Free to download, with no account or key. The links are plain addresses, so a script can fetch them too."),
+    element("p", "Most files list name servers: the servers that tell the rest of the internet where a domain's websites and email are. If they change unexpectedly, someone may have taken control of the domain."),
     element(
       "div",
       files.map(([name, links, text]) =>
