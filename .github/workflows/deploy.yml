@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     # These don't run on AWS, so changing only them needs no deploy.
-    paths-ignore: ["**.md", LICENSE, dns_health.sh, "public/**", "tests/**"]
+    paths-ignore: ["**.md", LICENSE, "public/**", "tests/**"]
   workflow_dispatch:
 
 permissions:

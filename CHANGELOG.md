@@ -2,6 +2,12 @@
 
 The site deploys on every push, so changes are listed by date instead of by version.
 
+## December 24, 2026
+
+### Removed
+
+- `dns_health.sh`, the original shell script, and its instructions. The checks on https://dns.getstat.dev replaced it, and it never ran as part of the site.
+
 ## December 23, 2026
 
 ### Added
