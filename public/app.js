@@ -9,10 +9,10 @@ const RESEARCHER = "https://groups.google.com/a/mozilla.org/g/dev-security-polic
 const NAMES = { su: "Former Soviet Union" };
 const RULES = {
   "full replacement": ["Full replacement", "every name server was replaced at once, and none of the old addresses are still in use."],
-  "brand leaves home": ["Brand leaves home", "a big brand's name points to a server never seen for that brand before."],
-  "moving together": ["Moving together", "unrelated names in one country code moved to the same new servers within 24 hours."],
+  "brand leaves home": ["Brand leaves home", "a big brand's domain points to a server never seen for that brand before."],
+  "moving together": ["Moving together", "unrelated domains in one country code moved to the same new servers within 24 hours."],
   "quick reversal": ["Quick reversal", "the change was undone within 7 days."],
-  "unexpected certificate": ["Unexpected certificate", "within 7 days of the change, the name got a certificate from an issuer not seen for it before."],
+  "unexpected certificate": ["Unexpected certificate", "within 7 days of the change, the domain got a certificate from an issuer not seen for it before."],
 };
 const LABELS = { suspicious: "Suspicious", routine: "Routine", none: "No change" };
 
@@ -55,11 +55,21 @@ function countryName(code) {
 }
 
 function time(value, options) {
+  // Always UTC, so that people in different places can compare notes. Hovering shows the local time.
   const date = new Date(value);
-  const node = element("time", options ? date.toLocaleDateString([], options) : date.toLocaleString());
+  const text = value.replace("T", " ").replace("Z", " UTC");
+  const node = element("time", options ? date.toLocaleDateString([], { ...options, timeZone: "UTC" }) : text);
   node.dateTime = value;
-  node.title = value;
+  node.title = localTime(value);
   return node;
+}
+
+function localTime(value) {
+  return `${new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "long" })}, your time`;
+}
+
+function timeWithLocal(value) {
+  return [time(value), element("div", localTime(value), "small muted")];
 }
 
 function tag(label) {
@@ -70,7 +80,7 @@ function subject(change) {
   return change.name ?? `.${change.country_code}`;
 }
 
-// Changes to country codes and to watched names, newest first.
+// Changes to country codes and to watched domains, newest first.
 function allChanges() {
   return [...(sources.zone.data?.changes ?? []), ...(sources.names.data?.changes ?? [])].sort((a, b) =>
     b.first_seen.localeCompare(a.first_seen)
@@ -149,7 +159,7 @@ function incidents() {
     incident(
       ".gh, .sl and .as",
       "Sep 2026",
-      "Certificates were issued to attackers for selected names. From public reports, not this log's own checks.",
+      "Certificates were issued to attackers for selected domains. From public reports, not this log's own checks.",
       "#september-2026"
     ),
     incident(
@@ -195,18 +205,18 @@ function home() {
           element(
             "p",
             `This log checks the name servers for all ${Object.keys(data.country_codes).length} country codes every hour${
-              watched ? `, and for ${Object.keys(watched.names).length.toLocaleString()} well-known names under them every 15 minutes` : ""
+              watched ? `, and for ${Object.keys(watched.names).length.toLocaleString()} well-known domains under them every 15 minutes` : ""
             }. It records every change, and most are routine.`
           ),
           freshness(watched ? sources.names : sources.zone),
-          sources.names.failed ? element("p", "The well-known names couldn't be loaded.", "small problem") : "",
+          sources.names.failed ? element("p", "The well-known domains couldn't be loaded.", "small problem") : "",
         ]),
         element("div", [
           element("h2", "What to expect"),
           element("dl", [
             element("dt", "Country codes"),
             element("dd", "About 14 changes a month, mostly routine, based on public archives from 2025"),
-            element("dt", "Names"),
+            element("dt", "Domains"),
             element("dd", `Not known yet. Counting began ${STARTED}`),
           ]),
           element("p", [
@@ -288,7 +298,7 @@ function countryCodes() {
 
   return [
     element("h1", "Every country code and its name servers"),
-    element("p", `${codes.length} country codes, colored by whether they or their watched names have changed since ${STARTED}. Pick one to see its name servers.`),
+    element("p", `${codes.length} country codes, colored by whether they or their watched domains have changed since ${STARTED}. Pick one to see its name servers.`),
     freshness(sources.zone),
     element("div", [input, ...buttons], "tools"),
     element("div", tiles.map((item) => item.tile), "grid"),
@@ -309,7 +319,7 @@ function records(state, other, className) {
   });
   if (!state.ds) {
     const site = state.site.map((address) => element("div", mark(address, other && !other.site.includes(address)), "record"));
-    const none = site.length ? "None of its own. The zone above it answers for this name." : "None listed";
+    const none = site.length ? "None of its own. The zone above it answers for this domain." : "None listed";
     return [
       ...(servers.length ? servers : [element("p", none, "muted")]),
       ...(site.length ? [element("h3", "Website address"), ...site] : []),
@@ -352,7 +362,7 @@ function country(code) {
       [
         element("div", [element("h2", "Name servers"), ...(state ? records(state) : [])]),
         element("div", [
-          element("h2", "Watched names"),
+          element("h2", "Watched domains"),
           ...(sources.names.data
             ? names.map(([name, item]) =>
                 link([element("b", name, "mono"), element("span", item.category, "muted small")], `#${name}`, "watched")
@@ -407,7 +417,7 @@ function certificateSection(name) {
     failed: "The certificates couldn't be loaded.",
   };
   if (state !== "loaded") return [element("p", messages[state], state === "failed" ? "problem" : "muted")];
-  if (!data.newest.length) return [element("p", "No current certificates found for this exact name.", "muted")];
+  if (!data.newest.length) return [element("p", "No current certificates found for this exact domain.", "muted")];
   return [
     ...certificateList(data.newest.slice(0, 5)),
     element("p", ["Newest first. Last looked up ", time(data.complete_at), ". ", link("All the details as JSON", `${API}/data/certificates/${name}.json`)], "small muted"),
@@ -462,9 +472,9 @@ function changePage(change) {
           element("h2", "What is known"),
           element("dl", [
             element("dt", "Last seen before"),
-            element("dd", time(change.last_seen_before)),
+            element("dd", timeWithLocal(change.last_seen_before)),
             element("dt", "First seen after"),
-            element("dd", time(change.first_seen)),
+            element("dd", timeWithLocal(change.first_seen)),
             ...(change.name
               ? [element("dt", "Country code"), element("dd", link(`.${code}, ${countryName(code)}`, `#${code}`))]
               : [
@@ -609,15 +619,15 @@ function may() {
         element("div", [
           element("h2", "What happened when"),
           element("h3", "First burst, May 17"),
-          element("p", "Active for about an hour, and only on Google, YouTube and Microsoft names."),
+          element("p", "Active for about an hour, and only on Google, YouTube and Microsoft domains."),
           element("h3", "Second burst, May 19–20"),
           element("p", "Active for under 2 hours, across a wider range of companies."),
         ]),
         element("div", [
           element("h2", "Would this log have shown it?"),
-          element("p", "Possibly, if it had been running. It now asks Uganda's servers about names like google.co.ug every 15 minutes. It would have shown a change to those names' own name servers, but not changes to other records or to names it doesn't watch."),
+          element("p", "Possibly, if it had been running. It now asks Uganda's servers about domains like google.co.ug every 15 minutes. It would have shown a change to those domains' own name servers, but not changes to other records or to domains it doesn't watch."),
           element("h2", "What this page doesn't know"),
-          list(["Exactly which DNS records changed, and to what", "How the hijack was done", "Every name that was affected"]),
+          list(["Exactly which DNS records changed, and to what", "How the hijack was done", "Every domain that was affected"]),
         ]),
       ],
       "two section"
@@ -629,14 +639,14 @@ function september() {
   const rows = [
     ["gh", "Sep 22", 23, "About 3 hours, including a pause of about an hour. A government site came first, then well-known brands."],
     ["sl", "Sep 25", 69, "At least 11 hours, probably starting with a government site."],
-    ["as", "Sep 27", 10, "At least 19 hours, on a smaller set of names."],
+    ["as", "Sep 27", 10, "At least 19 hours, on a smaller set of domains."],
   ];
   return [
     link("Home", "#", "back"),
     element("h1", "The .gh, .sl and .as incidents, September 2026"),
     element("p", [
       element("span", "From public reports", "tag"),
-      " Attackers compromised three country-code registries, changed DNS records for selected names and obtained valid certificates for them, according to ",
+      " Attackers compromised three country-code registries, changed DNS records for selected domains and obtained valid certificates for them, according to ",
       link("Google", "https://blog.google/security/chromes-response-to-recent-cctld-registry-hijacks/"),
       " and ",
       link("Ars Technica", "https://arstechnica.com/security/2026/10/hackers-obtain-counterfeit-tls-certificates-for-google-and-other-large-services/"),
@@ -665,9 +675,9 @@ function september() {
         ]),
         element("div", [
           element("h2", "Would this log have shown it?"),
-          element("p", "Possibly, if it had been running. It now asks each country code's servers about names like google.com.gh every 15 minutes. It would have shown a change to those names' own name servers, but not changes to other records or to names it doesn't watch."),
+          element("p", "Possibly, if it had been running. It now asks each country code's servers about domains like google.com.gh every 15 minutes. It would have shown a change to those domains' own name servers, but not changes to other records or to domains it doesn't watch."),
           element("h2", "What isn't known"),
-          list(["Exactly which DNS records changed, and to what", "How the registries were compromised", "Every name that was affected"]),
+          list(["Exactly which DNS records changed, and to what", "How the registries were compromised", "Every domain that was affected"]),
         ]),
       ],
       "two section"
@@ -688,28 +698,28 @@ function about() {
             link("root zone", "https://www.iana.org/domains/root/files"),
             ". Someone who takes over those servers can redirect websites and email across a whole country. Every hour, this log reads the root zone and records any change to those servers, their addresses or their DNSSEC keys.",
           ]),
-          element("p", "Every 15 minutes, it also asks each country code's own servers which name servers are listed for well-known names, such as google.com.gh. The list covers big brands, sites that probably belong to the operators, and a few local ones. If an answer changes, it asks every server again before recording anything."),
+          element("p", "Every 15 minutes, it also asks each country code's own servers which name servers are listed for well-known domains, such as google.com.gh. The list covers big brands, sites that probably belong to the operators, and a few local ones. If an answer changes, it asks every server again before recording anything."),
           element("p", [
-            "It also looks up each name's certificates, the files that prove a website is genuine, in public logs through ",
+            "It also looks up each domain's certificates, the files that prove a website is genuine, in public logs through ",
             link("SSLMate", "https://sslmate.com/ct_search_api/"),
-            ". Names that changed in the last 7 days go first, and the rest take turns.",
+            ". Domains that changed in the last 7 days go first, and the rest take turns.",
           ]),
           element("p", `Recording began on ${STARTED}. Certificate lookups began later.`),
           element("h2", "How changes are labeled"),
           element("p", [tag("suspicious"), " The change matches any of these rules:"]),
           list([
             [element("b", "Full replacement: "), "every name server is replaced at once, and none of the old addresses are still in use. Moves between servers already known for the same brand don't count."],
-            [element("b", "Brand leaves home: "), "a big brand's name points to a server never seen for that brand before. A brand moving in five or more country codes at once doesn't count."],
-            [element("b", "Moving together: "), "two or more unrelated names in one country code move to the same new servers within 24 hours."],
+            [element("b", "Brand leaves home: "), "a big brand's domain points to a server never seen for that brand before. A brand moving in five or more country codes at once doesn't count."],
+            [element("b", "Moving together: "), "two or more unrelated domains in one country code move to the same new servers within 24 hours."],
             [element("b", "Quick reversal: "), "the change is undone within 7 days. Both changes are marked."],
-            [element("b", "Unexpected certificate: "), "within 7 days of a change, the name gets a certificate from an issuer not seen for it before. This needs an earlier certificate to compare with."],
+            [element("b", "Unexpected certificate: "), "within 7 days of a change, the domain gets a certificate from an issuer not seen for it before. This needs an earlier certificate to compare with."],
           ]),
           element("p", [tag("routine"), " Everything else."]),
           element("h2", "What it can miss"),
           list([
-            "A hijack of a name that isn't on the list",
+            "A hijack of a domain that isn't on the list",
             "A change that is made and undone between two checks",
-            "Certificates for other names under a watched one, such as mail.google.com.gh",
+            "Certificates for other domains under a watched one, such as mail.google.com.gh",
             "Whether a change was planned",
           ]),
         ]),
@@ -717,7 +727,7 @@ function about() {
           element("h2", "Provided as-is"),
           element("p", "This data is collected automatically, isn't reviewed, and may be wrong or incomplete. \"Suspicious\" means that a change matched a published rule. It doesn't mean that anyone was hacked, and it isn't an accusation against anyone. Check it yourself before relying on it."),
           element("h2", "Get the data"),
-          element("p", ["Everything here is free to download, with no account. ", link("See the downloads and feeds", "#data"), "."]),
+          element("p", ["Everything here is free to download, with no account. ", link("See the downloads and feeds", "#data"), " or the ", link("FAQ", "#faq"), "."]),
           element("h2", "Report a mistake"),
           element("p", ["If something looks wrong, please ", link("open an issue on GitHub", "https://github.com/edgevolt/dns-health-monitor/issues"), "."]),
         ]),
@@ -727,67 +737,298 @@ function about() {
   ];
 }
 
+// Shown one at a time on the format page: address, title, introduction, example, fields. The examples must match what the checkers and api.py write.
+const FORMATS = [
+  [
+    "change",
+    "DNS change log (JSON)",
+    "Every change has this shape, in the change log, the current name servers files and the change's own file, which is linked from its page on this site.",
+    `{
+  "id": "20270108T1430Z-example.gov.gh",
+  "name": "example.gov.gh",
+  "country_code": "gh",
+  "category": "Government",
+  "kinds": ["name servers"],
+  "label": "suspicious",
+  "rules": ["full replacement"],
+  "last_seen_before": "2027-01-08T14:15:12Z",
+  "first_seen": "2027-01-08T14:30:12Z",
+  "before": {
+    "servers": {
+      "ns1.example.net": ["192.0.2.10"],
+      "ns2.example.net": ["192.0.2.11"]
+    },
+    "site": []
+  },
+  "after": {
+    "servers": {
+      "ns1.example.org": ["198.51.100.7"],
+      "ns2.example.org": ["198.51.100.8"]
+    },
+    "site": []
+  },
+  "servers_disagree": false
+}`,
+    [
+      ["id", "Unique, and never reused. It's also the end of the change's address on this site."],
+      ["name", "The watched domain. Missing when the country code itself changed."],
+      ["country_code", "Two letters, without the dot"],
+      ["category", "Why the domain is watched, such as Google, Bank or Government. Domains only."],
+      ["kinds", "What changed: name servers, addresses or dnssec. There can be more than one."],
+      ["label", "routine or suspicious"],
+      ["rules", "The rules that made it suspicious. Empty when routine. A later check can add a rule and change the label."],
+      ["last_seen_before", "The last check that still gave the old answer, in UTC"],
+      ["first_seen", "The first check that gave the new answer, in UTC"],
+      ["before, after", "The full records on each side of the change"],
+      ["servers", "Each name server, with its IPv4 and IPv6 addresses"],
+      ["site", "The domain's own address or alias, for a domain without its own name servers. Domains only."],
+      ["ds", "The DNSSEC records in the root zone. Country codes only."],
+      ["serial_before, serial_after", "The root zone versions compared. Country codes only."],
+      ["servers_disagree", "true if the country code's servers gave different answers. Domains only."],
+      ["reverses, reversed_by", "The id of the change this one undid, or that undid this one. Only there after a quick reversal."],
+      ["certificates", "The certificates that matched the unexpected certificate rule. Only there after a match."],
+      ["answers", "The raw reply from each server that was asked, by address. Only in the change's own file, for domains."],
+    ],
+  ],
+  [
+    "changes-csv",
+    "DNS change log (CSV)",
+    "The same changes, one per row, oldest first. Lists inside a cell are separated by a space, or by a semicolon for kinds and rules. The columns not listed here mean the same as in the JSON format.",
+    `id,country_code,name,category,label,last_seen_before,first_seen,kinds,rules,servers_before,servers_after,site_before,site_after,notice
+20270108T1430Z-example.gov.gh,gh,example.gov.gh,Government,suspicious,2027-01-08T14:15:12Z,2027-01-08T14:30:12Z,name servers,full replacement,ns1.example.net ns2.example.net,ns1.example.org ns2.example.org,,,"As-is, CC0, not reviewed: https://dns.getstat.dev/#about"`,
+    [
+      ["servers_before, servers_after", "Name servers only. Use the JSON file for their addresses and for DNSSEC records."],
+      ["site_before, site_after", "Addresses, for a domain without its own name servers"],
+      ["notice", "The last column of every CSV file, so it stays with the data"],
+    ],
+  ],
+  [
+    "country-codes",
+    "Country-code name servers",
+    "The daily file. The current name servers file is the same, plus a list of every change.",
+    `{
+  "checked_at": "2027-01-08T00:12:05Z",
+  "serial": 2027010701,
+  "country_codes": {
+    "gh": {
+      "servers": {
+        "ns1.example.net": ["192.0.2.10", "2001:db8::10"],
+        "ns2.example.net": ["192.0.2.11"]
+      },
+      "ds": ["12345 8 2 49FD46E6C4B45C55D4AC"]
+    }
+  }
+}`,
+    [
+      ["checked_at", "When the check started, in UTC"],
+      ["serial", "The version number of the root zone"],
+      ["country_codes", "One entry for each country code"],
+      ["ds", "Key tag, algorithm, digest type and digest. Empty if the country code doesn't use DNSSEC. The digest here is shortened."],
+    ],
+  ],
+  [
+    "domain-servers",
+    "Watched domain name servers",
+    "The daily file. The current name servers file is the same without the last three fields, plus a list of every change.",
+    `{
+  "checked_at": "2027-01-08T00:03:12Z",
+  "names": {
+    "example.gov.gh": {
+      "country_code": "gh",
+      "category": "Government",
+      "servers": {
+        "ns1.example.net": ["192.0.2.10"],
+        "ns2.example.net": ["192.0.2.11"]
+      },
+      "site": [],
+      "seen": "2027-01-08T00:03:12Z",
+      "variants": [["servers", ["ns1.example.net", "ns2.example.net"]]],
+      "said_by": {}
+    }
+  },
+  "unsettled": []
+}`,
+    [
+      ["seen", "The last check that got an answer, in UTC. If it's older than checked_at, this is an old answer."],
+      ["servers and site", "Both empty means the domain doesn't exist, or exists without an address"],
+      ["variants", "Each different answer the country code's servers gave. Usually there's one."],
+      ["said_by", "Which server gave which variant, when they disagree"],
+      ["unsettled", "Domains whose servers disagreed, waiting for the next check before anything is recorded"],
+    ],
+  ],
+  [
+    "monitoring-history",
+    "Monitoring history",
+    "One row for each check, so you can tell \"nothing changed\" from \"no check ran\".",
+    `checked_at,check,status,changes,unanswered,waiting_for_agreement,notice
+2027-01-08T14:00:05Z,country codes,ok,0,,,"As-is, CC0, not reviewed: https://dns.getstat.dev/#about"
+2027-01-08T14:15:12Z,names,ok,0,example.com.gh,,"As-is, CC0, not reviewed: https://dns.getstat.dev/#about"`,
+    [
+      ["checked_at", "When the check started, in UTC"],
+      ["check", "country codes, or names for the watched domains"],
+      ["status", "ok, first check, or older copy ignored, when the root zone was older than the last one"],
+      ["changes", "How many changes it recorded"],
+      ["unanswered", "Domains that got no answer"],
+      ["waiting_for_agreement", "Domains whose servers disagreed, waiting for the next check before anything is recorded"],
+    ],
+  ],
+  [
+    "watched-domains",
+    "Watched domains",
+    "One row for each watched domain.",
+    `name,country_code,category,watched_since,notice
+google.com.gh,gh,Google,2026-12-23,"As-is, CC0, not reviewed: https://dns.getstat.dev/#about"`,
+    [
+      ["name", "The watched domain"],
+      ["country_code", "Two letters, without the dot"],
+      ["category", "Why the domain is watched, such as Google, Bank or Government"],
+      ["watched_since", "The first day it was checked, in UTC"],
+      ["notice", "The last column of every CSV file, so it stays with the data"],
+    ],
+  ],
+  [
+    "certificates",
+    "Certificate history",
+    "Linked from each watched domain's page.",
+    `{
+  "name": "example.gov.gh",
+  "complete_at": "2027-01-08T14:30:12Z",
+  "issuers": { "Example CA": "2026-11-02T00:00:00Z" },
+  "newest": [
+    {
+      "issuer": "Example CA",
+      "not_before": "2026-11-02T00:00:00Z",
+      "not_after": "2027-01-31T23:59:59Z",
+      "sha256": "5f1c…"
+    }
+  ]
+}`,
+    [
+      ["complete_at", "The last complete lookup, in UTC"],
+      ["issuers", "Each issuer seen, with the start date of its earliest certificate found here"],
+      ["newest", "Up to 20 certificates, newest first"],
+      ["not_before, not_after", "When the certificate is valid, in UTC"],
+      ["sha256", "The certificate's fingerprint, for looking it up elsewhere. It's shortened here."],
+    ],
+  ],
+];
+
 function downloads() {
   const today = new Date().toISOString().slice(0, 10);
   const files = [
-    ["Every change", [["CSV", "/data/changes.csv"], ["JSON", "/data/changes.json"]], "Every recorded change to a country code or watched name since the log began: what kind it was, the old and new name servers, when it was seen, and whether it was labeled routine or suspicious."],
-    ["Country codes, daily snapshot", [["JSON", `/data/country-codes/${today}.json`]], "The name servers, their addresses and the DNSSEC keys for every country code, such as .gh, at the first check of the day."],
-    ["Watched names, daily snapshot", [["JSON", `/data/names/${today}.json`]], "The name servers for every watched name, such as google.com.gh, at the first check of the day. A name without its own name servers has its website address instead."],
-    ["Check log, daily", [["CSV", `/data/checks/${today}.csv`]], "When each check ran, how many changes it found, and which names got no answer. If a time is missing, no check ran then."],
-    ["Watch list", [["CSV", "/data/watch-list.csv"]], "The well-known names this site checks, such as google.com.gh, with each one's country code, category and start date."],
-    ["Latest records", [["Country codes", "/country-codes"], ["Names", "/names"]], "The newest name servers for every country code or watched name, plus every change so far, as JSON. This is what the website itself loads."],
-    ["Feed of every change", [["RSS", "/feeds/all.xml"], ["JSON", "/feeds/all.json"]], "For a feed reader, to hear about new changes. One test entry a month shows that the feed works."],
-    ["Feed of suspicious changes", [["RSS", "/feeds/suspicious.xml"], ["JSON", "/feeds/suspicious.json"]], "The same feed, with only the changes labeled suspicious."],
+    ["DNS change log", "change", [["CSV", "/data/changes.csv"], ["JSON", "/data/changes.json"]], "Every recorded change to a country code or watched domain since the log began: what kind it was, the old and new name servers, when it was seen, and whether it was labeled routine or suspicious."],
+    ["Country-code name servers (daily)", "country-codes", [["JSON", `/data/country-codes/${today}.json`]], "The name servers, their addresses and the DNSSEC keys for every country code, such as .gh, at the first check of the day."],
+    ["Watched domain name servers (daily)", "domain-servers", [["JSON", `/data/names/${today}.json`]], "The name servers for every watched domain, such as google.com.gh, at the first check of the day. A domain without its own name servers has its website address instead."],
+    ["Monitoring history (daily)", "monitoring-history", [["CSV", `/data/checks/${today}.csv`]], "When this site ran each check, how many changes it found, and which domains got no answer. If a time is missing, no check ran then."],
+    ["Watched domains", "watched-domains", [["CSV", "/data/watch-list.csv"]], "The well-known domains this site checks, such as google.com.gh, with each one's country code, category and start date."],
+    ["Current name servers", "country-codes", [["Country codes", "/country-codes"], ["Domains", "/names"]], "The newest name servers for every country code or watched domain, plus every change so far, as JSON. This is what the website itself loads."],
+    ["Change alerts: all", null, [["RSS", "/feeds/all.xml"], ["JSON", "/feeds/all.json"]], "A feed of every new change, for a feed reader or a script. One test entry a month shows that the feed works."],
+    ["Change alerts: suspicious only", null, [["RSS", "/feeds/suspicious.xml"], ["JSON", "/feeds/suspicious.json"]], "The same feed, with only the changes labeled suspicious."],
   ];
   return [
     link("About the data", "#about", "back"),
     element("h1", "Get the data"),
-    element("p", "Free to download, with no account or key. The links are plain addresses, so a script can fetch them too."),
-    element("p", "Most files list name servers: the servers that tell the rest of the internet where a domain's websites and email are. If they change unexpectedly, someone may have taken control of the domain."),
+    element("p", ["Free to download, with no account or key. The links are plain addresses, so a script can fetch them too. Every time is in UTC. For time zones, credit and older files, see the ", link("FAQ", "#faq"), "."]),
     element(
       "div",
-      files.map(([name, links, text]) =>
+      files.map(([name, format, links, text]) =>
         element("div", [
           element("b", name),
           element("span", links.flatMap(([label, path], index) => [index ? " · " : "", link(label, API + path)])),
-          element("span", text),
+          element("span", format ? [text, " ", link("See the format", `#format/${format}`)] : text),
         ], "incident")
       ),
       "section"
     ),
+  ];
+}
+
+function dataFormat(part) {
+  const current = FORMATS.find(([slug]) => slug === part) ?? FORMATS[0];
+  const [, title, intro, example, fields] = current;
+  const menu = element(
+    "nav",
+    FORMATS.map((format) => {
+      const item = link(format[1], `#format/${format[0]}`);
+      if (format === current) item.setAttribute("aria-current", "page");
+      return item;
+    }),
+    "menu"
+  );
+  menu.setAttribute("aria-label", "Formats");
+  return [
+    link("Get the data", "#data", "back"),
+    element("h1", "Data format"),
+    element("p", "Pick a format to see an example and what each field means. The examples are made up, but the fields are the real ones. Every JSON file also starts with a notice about how the data may be used."),
     element(
       "div",
       [
+        menu,
         element("div", [
-          element("h2", "Other days"),
-          element("p", `Daily files begin on ${STARTED}. Change the date in the address to get another day. Days and times are in UTC, so the newest day can be missing for a few minutes after midnight UTC.`),
-          element("h2", "A single change"),
-          element("p", "Each change's own page links to its full record, including each server's raw answer."),
-          element("h2", "What the fields mean"),
-          element("dl", [
-            element("dt", "last_seen_before"),
-            element("dd", "The last check that still gave the old answer"),
-            element("dt", "first_seen"),
-            element("dd", "The first check that gave the new one"),
-            element("dt", "servers"),
-            element("dd", "The name servers, with their addresses"),
-            element("dt", "site"),
-            element("dd", "A website address, for names without name servers of their own"),
-            element("dt", "ds"),
-            element("dd", "DNSSEC keys"),
-            element("dt", "rules"),
-            element("dd", "The rules that made a change suspicious"),
-          ]),
-        ]),
-        element("div", [
-          element("h2", "License"),
-          element("p", ["Free to use for any purpose under ", link("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"), ". These are public DNS facts, and this project doesn't claim to own them. It's all provided as-is, with no warranty."]),
-          element("h2", "Suggested credit"),
-          element("p", "Welcome, but not required."),
-          element("pre", `dns.getstat.dev, country-code DNS log, retrieved ${today}. https://dns.getstat.dev`),
+          element("h2", title),
+          element("p", intro),
+          element("h3", "Example"),
+          element("pre", example, example.startsWith("{") ? "" : "scroll"),
+          element("h3", "Fields"),
+          element("dl", fields.map(([field, text]) => element("div", [element("dt", field, "mono"), element("dd", text)])), "fields"),
         ]),
       ],
-      "two section"
+      "format section"
+    ),
+  ];
+}
+
+function faq() {
+  const today = new Date().toISOString().slice(0, 10);
+  const mono = (text) => element("span", text, "mono");
+  const questions = [
+    ["time-zone", "What time zone are the times in?", [
+      element("p", ["UTC, always. In the files, a time looks like ", mono("2027-01-08T14:30:12Z"), ", where the Z means UTC. RSS uses its own format, ending in +0000, which is also UTC."]),
+      element("p", "This website shows UTC too. Hover over a time to see it in your own time zone."),
+    ]],
+    ["how-often", "How often are the name servers checked?", [
+      list([
+        [element("b", "Country codes: "), "every hour, by reading the internet's public root zone."],
+        [element("b", "Watched domains: "), "every 15 minutes, by asking each country code's own servers."],
+        [element("b", "Public DNS servers: "), "every 15 minutes, on the ", link("DNS servers", "#servers"), " page."],
+      ]),
+      element("p", "All checks run from AWS in Oregon. If something looks different, it's checked again before a change is recorded."),
+    ]],
+    ["reviewed", "Does anyone review the data?", [
+      element("p", ["No. It's collected and labeled automatically, using ", link("published rules", "#about"), ". Suspicious means that a change matched a rule, not that anyone was hacked. Routine means that it matched none, not that it's safe. Check the record yourself before acting on it."]),
+    ]],
+    ["credit", "How should I credit it?", [
+      element("p", "Credit is welcome, but not required. For example:"),
+      element("pre", `dns.getstat.dev, country-code DNS log, retrieved ${today}. https://dns.getstat.dev`),
+      element("p", "Each change's own page has a line for citing just that change."),
+    ]],
+    ["license", "Can I use the data in my own work?", [
+      element("p", ["Yes, for any purpose, under ", link("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"), ". These are public DNS facts, and this project doesn't claim to own them. It's all provided as-is, with no warranty."]),
+    ]],
+    ["exact-time", "When exactly did a change happen?", [
+      element("p", ["At some point between ", mono("last_seen_before"), " and ", mono("first_seen"), ". Those are the start times of the last check that gave the old answer and the first check that gave the new one."]),
+      element("p", "A country-code change only appears here once it's in the published root zone."),
+    ]],
+    ["other-days", "How do I get data for another day?", [
+      element("p", ["Change the date in a daily file's address, such as ", mono(`/data/checks/${today}.csv`), `. Daily files begin on ${STARTED} and run from midnight to midnight UTC. The newest day can be missing for up to an hour after midnight UTC, until its first check.`]),
+    ]],
+    ["missed", "Can it miss a hijack?", [
+      element("p", ["Yes. It only sees the domains it watches, and a change that is made and undone between two checks won't appear. There's a longer list in ", link("About the data", "#about"), "."]),
+    ]],
+    ["mistake", "How do I report a mistake?", [
+      element("p", [link("Open an issue on GitHub", "https://github.com/edgevolt/dns-health-monitor/issues"), "."]),
+    ]],
+  ];
+  return [
+    element("h1", "Frequently asked questions"),
+    element(
+      "div",
+      questions.map(([id, question, answer]) => {
+        const item = element("div", [element("h2", question), element("div", answer)], "question");
+        item.id = id;
+        return item;
+      }),
+      "section"
     ),
   ];
 }
@@ -798,12 +1039,14 @@ const VIEWS = {
   servers: ["DNS servers", dnsServers],
   about: ["About the data", about],
   data: ["Get the data", downloads],
+  format: ["Data format", dataFormat],
+  faq: ["FAQ", faq],
   "may-2026": ["May 2026 incident", may],
   "september-2026": ["September 2026 incidents", september],
 };
 
-function currentPage(id) {
-  if (Object.hasOwn(VIEWS, id)) return [VIEWS[id][0], VIEWS[id][1]()];
+function currentPage(id, part) {
+  if (Object.hasOwn(VIEWS, id)) return [VIEWS[id][0], VIEWS[id][1](part)];
   const { data } = sources.zone;
   if (!data) return ["", [waiting(sources.zone)]];
   const change = allChanges().find((item) => item.id === id);
@@ -817,14 +1060,21 @@ function currentPage(id) {
 }
 
 function show() {
-  const id = location.hash.slice(1);
-  const [title, content] = currentPage(id);
+  // Some pages have parts with their own address, such as #format/check-log.
+  const [id, part] = location.hash.slice(1).split("/");
+  const [title, content] = currentPage(id, part);
   document.title = title ? `${title} · dns.getstat.dev` : "dns.getstat.dev";
   view.replaceChildren(...content);
   for (const item of document.querySelectorAll("[data-view]")) {
     if (item.dataset.view === id) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
+}
+
+function scrollToPart() {
+  const part = document.getElementById(location.hash.split("/")[1] || "none");
+  if (part) part.scrollIntoView();
+  else scrollTo(0, 0);
 }
 
 async function load(source) {
@@ -855,9 +1105,10 @@ async function refresh() {
 
 addEventListener("hashchange", () => {
   show();
-  scrollTo(0, 0);
+  scrollToPart();
   view.focus({ preventScroll: true });
 });
 show();
+if (location.hash.includes("/")) scrollToPart();
 refresh();
 setInterval(refresh, REFRESH_MS);
