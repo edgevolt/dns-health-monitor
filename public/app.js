@@ -155,8 +155,8 @@ function incidents() {
     incident(
       ".ug",
       "May 2026",
-      "Two bursts of certificates in three days. From one researcher's report, not confirmed elsewhere.",
-      RESEARCHER
+      "Two bursts of certificates in four days. From one researcher's report, not this log's own checks.",
+      "#may-2026"
     ),
   ];
 }
@@ -572,13 +572,65 @@ function dnsServers() {
   ];
 }
 
+function certificateBars(rows) {
+  const most = Math.max(...rows.map(([, certificates]) => certificates));
+  return rows.map(([label, certificates]) => {
+    const bar = element("i");
+    bar.style.width = `${(certificates / most) * 100}%`;
+    return element("div", [element("span", label), bar, element("b", `${certificates}`)], "bar");
+  });
+}
+
+function may() {
+  return [
+    link("Home", "#", "back"),
+    element("h1", "The .ug incident, May 2026"),
+    element("p", [
+      element("span", "From one researcher's report", "tag"),
+      " Certificates for well-known brands were issued in two short bursts after a hijack of Uganda's country code, according to ",
+      link("a post to Mozilla's security policy list", RESEARCHER),
+      ". The post says the incident is already publicly documented, but this page relies on that post alone.",
+    ]),
+    element(
+      "div",
+      [
+        element("h2", "Certificates in each burst"),
+        ...certificateBars([
+          [[link(".ug", "#ug", "mono"), element("span", " May 17", "muted small")], 7],
+          [[link(".ug", "#ug", "mono"), element("span", " May 19–20", "muted small")], 32],
+        ]),
+        element("p", "The researcher's count. Certificates that had already expired may be missing.", "small muted"),
+      ],
+      "section"
+    ),
+    element(
+      "div",
+      [
+        element("div", [
+          element("h2", "What happened when"),
+          element("h3", "First burst, May 17"),
+          element("p", "Active for about an hour, and only on Google, YouTube and Microsoft names."),
+          element("h3", "Second burst, May 19–20"),
+          element("p", "Active for under 2 hours, across a wider range of companies."),
+        ]),
+        element("div", [
+          element("h2", "Would this log have shown it?"),
+          element("p", "Possibly, if it had been running. It now asks Uganda's servers about names like google.co.ug every 15 minutes. It would have shown a change to who runs those names, but not changes to other records or to names it doesn't watch."),
+          element("h2", "What this page doesn't know"),
+          list(["Exactly which DNS records changed, and to what", "How the hijack was done", "Every name that was affected"]),
+        ]),
+      ],
+      "two section"
+    ),
+  ];
+}
+
 function september() {
   const rows = [
     ["gh", "Sep 22", 23, "About 3 hours, including a pause of about an hour. A government site came first, then well-known brands."],
     ["sl", "Sep 25", 69, "At least 11 hours, probably starting with a government site."],
     ["as", "Sep 27", 10, "At least 19 hours, on a smaller set of names."],
   ];
-  const most = Math.max(...rows.map((row) => row[2]));
   return [
     link("Home", "#", "back"),
     element("h1", "The .gh, .sl and .as incidents, September 2026"),
@@ -594,15 +646,12 @@ function september() {
       "div",
       [
         element("h2", "Certificates issued to attackers"),
-        ...rows.map(([code, date, certificates]) => {
-          const bar = element("i");
-          bar.style.width = `${(certificates / most) * 100}%`;
-          return element(
-            "div",
-            [element("span", [link(`.${code}`, `#${code}`, "mono"), element("span", ` ${date}`, "muted small")]), bar, element("b", `${certificates}`)],
-            "bar"
-          );
-        }),
+        ...certificateBars(
+          rows.map(([code, date, certificates]) => [
+            [link(`.${code}`, `#${code}`, "mono"), element("span", ` ${date}`, "muted small")],
+            certificates,
+          ])
+        ),
         element("p", ["One researcher's count, from ", link("posts to Mozilla's security policy list", RESEARCHER), ". Other counts are lower."], "small muted"),
       ],
       "section"
@@ -747,6 +796,7 @@ const VIEWS = {
   servers: ["DNS servers", dnsServers],
   about: ["About the data", about],
   data: ["Get the data", downloads],
+  "may-2026": ["May 2026 incident", may],
   "september-2026": ["September 2026 incidents", september],
 };
 
