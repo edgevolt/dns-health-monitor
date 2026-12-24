@@ -4,11 +4,13 @@ import json
 import re
 import socket
 import subprocess
+import traceback
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import certificates
 from zone_check import REVERSAL_DAYS, TIME_FORMAT, Storage, add_rule, fully_replaced
 
 NAMES_FILE = Path(__file__).with_name("names.txt")
@@ -429,6 +431,12 @@ def handler(event, context):
         "changes": len(new),
         "suspicious": sum(item["label"] == "suspicious" for item in new),
     }
+    # The DNS records are already saved, so a problem with the certificate service can't lose them.
+    try:
+        summary["certificates"] = certificates.run(storage, names, now)
+    except Exception as error:
+        traceback.print_exc()
+        summary["certificates"] = {"status": f"failed: {type(error).__name__}"}
     print(json.dumps(summary))
     return summary
 

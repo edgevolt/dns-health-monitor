@@ -12,6 +12,7 @@ const RULES = {
   "brand leaves home": ["Brand leaves home", "a big brand's name points to a server never seen for that brand before."],
   "moving together": ["Moving together", "unrelated names in one country code moved to the same new servers within 24 hours."],
   "quick reversal": ["Quick reversal", "the change was undone within 7 days."],
+  "unexpected certificate": ["Unexpected certificate", "within 7 days of the change, the name got a certificate from an issuer not seen for it before."],
 };
 const LABELS = { suspicious: "Suspicious", routine: "Routine", none: "No change" };
 
@@ -23,6 +24,8 @@ const sources = {
   names: { path: "/names", staleMinutes: 45, data: null, failed: false },
   servers: { path: "/dns-health", staleMinutes: 45, data: null, failed: false },
 };
+// Each name's certificates, loaded when its page is opened.
+const certificates = {};
 let search = "";
 let filter = null;
 
@@ -365,6 +368,52 @@ function country(code) {
   ];
 }
 
+function certificateList(items) {
+  return items.map((item) =>
+    element(
+      "div",
+      [
+        link(item.issuer, `https://crt.sh/?q=${item.sha256}`),
+        element("small", ["Valid from ", time(item.not_before, { dateStyle: "medium" }), " to ", time(item.not_after, { dateStyle: "medium" })]),
+      ],
+      "record"
+    )
+  );
+}
+
+async function loadCertificates(name) {
+  certificates[name] = { state: "loading" };
+  try {
+    const response = await fetch(`${API}/data/certificates/${name}.json`);
+    if (response.status === 404) {
+      certificates[name] = { state: "waiting" };
+    } else {
+      if (!response.ok) throw new Error(`The API answered ${response.status}`);
+      certificates[name] = { state: "loaded", data: await response.json() };
+    }
+  } catch (error) {
+    console.error(error);
+    certificates[name] = { state: "failed" };
+  }
+  if (location.hash === `#${name}`) show();
+}
+
+function certificateSection(name) {
+  if (!certificates[name]) loadCertificates(name);
+  const { state, data } = certificates[name];
+  const messages = {
+    loading: "Loading…",
+    waiting: "Not looked up yet.",
+    failed: "The certificates couldn't be loaded.",
+  };
+  if (state !== "loaded") return [element("p", messages[state], state === "failed" ? "problem" : "muted")];
+  if (!data.newest.length) return [element("p", "No current certificates found for this exact name.", "muted")];
+  return [
+    ...certificateList(data.newest.slice(0, 5)),
+    element("p", ["Newest first. Last looked up ", time(data.complete_at), ". ", link("All the details as JSON", `${API}/data/certificates/${name}.json`)], "small muted"),
+  ];
+}
+
 function namePage(name) {
   const state = sources.names.data.names[name];
   const code = state.country_code;
@@ -378,7 +427,7 @@ function namePage(name) {
     element(
       "div",
       [
-        element("div", [element("h2", "Who runs its DNS"), ...records(state)]),
+        element("div", [element("h2", "Who runs its DNS"), ...records(state), element("h2", "Certificates"), ...certificateSection(name)]),
         element("div", [
           element("h2", "Change history"),
           ...changeRows(allChanges().filter((change) => change.name === name)),
@@ -437,12 +486,17 @@ function changePage(change) {
                 ),
               ]
             : []),
+          ...(change.certificates
+            ? [element("h2", "Unexpected certificates"), ...certificateList(change.certificates)]
+            : []),
           ...(related
             ? [element("p", link(change.reverses ? "See the change this one undid" : "See the change that undid this one", `#${related}`))]
             : []),
           element("p", "This label was set by rules, and nobody has reviewed it. It is evidence, not a verdict.", "small muted"),
         ]),
         element("div", [
+          element("h2", "Check it yourself"),
+          element("p", link(change.name ? "The full record, with every server's raw answer (JSON)" : "The full record (JSON)", `${API}/data/events/${change.id}.json`)),
           element("h2", "Cite this record"),
           element("pre", `dns.getstat.dev, ${name} change, first seen ${change.first_seen}. https://dns.getstat.dev/#${change.id}`),
         ]),
@@ -586,7 +640,12 @@ function about() {
             ". Someone who takes over those servers can redirect websites and email across a whole country. Every hour, this log reads the root zone and records any change to those servers, their addresses or their DNSSEC keys.",
           ]),
           element("p", "Every 15 minutes, it also asks each country code's own servers who runs a list of well-known names, such as google.com.gh. The list covers big brands, sites that probably belong to the operators, and a few local ones. If an answer changes, it asks every server again before recording anything."),
-          element("p", `Recording began on ${STARTED}.`),
+          element("p", [
+            "It also looks up each name's certificates, the files that prove a website is genuine, in public logs through ",
+            link("SSLMate", "https://sslmate.com/ct_search_api/"),
+            ". Names that changed in the last 7 days go first, and the rest take turns.",
+          ]),
+          element("p", `Recording began on ${STARTED}. Certificate lookups began later.`),
           element("h2", "How changes are labeled"),
           element("p", [tag("suspicious"), " The change matches any of these rules:"]),
           list([
@@ -594,12 +653,14 @@ function about() {
             [element("b", "Brand leaves home: "), "a big brand's name points to a server never seen for that brand before. A brand moving in five or more country codes at once doesn't count."],
             [element("b", "Moving together: "), "two or more unrelated names in one country code move to the same new servers within 24 hours."],
             [element("b", "Quick reversal: "), "the change is undone within 7 days. Both changes are marked."],
+            [element("b", "Unexpected certificate: "), "within 7 days of a change, the name gets a certificate from an issuer not seen for it before. This needs an earlier certificate to compare with."],
           ]),
           element("p", [tag("routine"), " Everything else."]),
           element("h2", "What it can miss"),
           list([
             "A hijack of a name that isn't on the list",
             "A change that is made and undone between two checks",
+            "Certificates for other names under a watched one, such as mail.google.com.gh",
             "Whether a change was planned",
           ]),
         ]),
@@ -607,9 +668,7 @@ function about() {
           element("h2", "Provided as-is"),
           element("p", "This data is collected automatically, isn't reviewed, and may be wrong or incomplete. \"Suspicious\" means that a change matched a published rule. It doesn't mean that anyone was hacked, and it isn't an accusation against anyone. Check it yourself before relying on it."),
           element("h2", "Get the data"),
-          element("p", ["Records as JSON: ", link("country codes", `${API}/country-codes`), " and ", link("watched names", `${API}/names`), "."]),
-          element("p", ["Every change: ", link("RSS", `${API}/feeds/all.xml`), " or ", link("JSON Feed", `${API}/feeds/all.json`), ". Suspicious changes only: ", link("RSS", `${API}/feeds/suspicious.xml`), " or ", link("JSON Feed", `${API}/feeds/suspicious.json`), ". Each feed gets one test entry a month, so you can tell that it works."]),
-          element("p", ["They're free to use for any purpose under ", link("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"), ". Credit is welcome but not required."]),
+          element("p", ["Everything here is free to download, with no account. ", link("See the downloads and feeds", "#data"), "."]),
           element("h2", "Report a mistake"),
           element("p", ["If something looks wrong, please ", link("open an issue on GitHub", "https://github.com/edgevolt/dns-health-monitor/issues"), "."]),
         ]),
@@ -619,11 +678,75 @@ function about() {
   ];
 }
 
+function downloads() {
+  const today = new Date().toISOString().slice(0, 10);
+  const files = [
+    ["Every change", [["CSV", "/data/changes.csv"], ["JSON", "/data/changes.json"]], "Each change since the log began, with the before, the after and the label."],
+    ["One change", [], "The full record, including each server's raw answer. It's linked from the change's own page."],
+    ["Country codes on a day", [["JSON", `/data/country-codes/${today}.json`]], "Who ran every country code at the first check of the day."],
+    ["Watched names on a day", [["JSON", `/data/names/${today}.json`]], "Who ran every watched name at the first check of the day."],
+    ["Check log for a day", [["CSV", `/data/checks/${today}.csv`]], "When each check ran, and which names didn't answer. Missing times are gaps in the record."],
+    ["Watch list", [["CSV", "/data/watch-list.csv"]], "Which names are watched, and since when."],
+    ["Latest records", [["Country codes", "/country-codes"], ["Names", "/names"]], "The newest answers and every change, as JSON."],
+    ["Feed of every change", [["RSS", "/feeds/all.xml"], ["JSON", "/feeds/all.json"]], "One test entry a month shows that it works."],
+    ["Feed of suspicious changes", [["RSS", "/feeds/suspicious.xml"], ["JSON", "/feeds/suspicious.json"]], "The same, without the routine ones."],
+  ];
+  return [
+    link("About the data", "#about", "back"),
+    element("h1", "Get the data"),
+    element("p", "Free to download, with no account or key. The links are plain addresses, so a script can fetch them too."),
+    element(
+      "div",
+      files.map(([name, links, text]) =>
+        element("div", [
+          element("b", name),
+          element("span", links.flatMap(([label, path], index) => [index ? " · " : "", link(label, API + path)])),
+          element("span", text),
+        ], "incident")
+      ),
+      "section"
+    ),
+    element(
+      "div",
+      [
+        element("div", [
+          element("h2", "Other days"),
+          element("p", `Daily files begin on ${STARTED}. Change the date in the address to get another day. Days and times are in UTC, so the newest day can be missing for a few minutes after midnight UTC.`),
+          element("h2", "What the fields mean"),
+          element("dl", [
+            element("dt", "last_seen_before"),
+            element("dd", "The last check that still gave the old answer"),
+            element("dt", "first_seen"),
+            element("dd", "The first check that gave the new one"),
+            element("dt", "servers"),
+            element("dd", "The name servers, with their addresses"),
+            element("dt", "site"),
+            element("dd", "A website address, for names without name servers of their own"),
+            element("dt", "ds"),
+            element("dd", "DNSSEC keys"),
+            element("dt", "rules"),
+            element("dd", "The rules that made a change suspicious"),
+          ]),
+        ]),
+        element("div", [
+          element("h2", "License"),
+          element("p", ["Free to use for any purpose under ", link("CC0", "https://creativecommons.org/publicdomain/zero/1.0/"), ". These are public DNS facts, and this project doesn't claim to own them. It's all provided as-is, with no warranty."]),
+          element("h2", "Suggested credit"),
+          element("p", "Welcome, but not required."),
+          element("pre", `dns.getstat.dev, country-code DNS log, retrieved ${today}. https://dns.getstat.dev`),
+        ]),
+      ],
+      "two section"
+    ),
+  ];
+}
+
 const VIEWS = {
   "": ["", home],
   "country-codes": ["Country codes", countryCodes],
   servers: ["DNS servers", dnsServers],
   about: ["About the data", about],
+  data: ["Get the data", downloads],
   "september-2026": ["September 2026 incidents", september],
 };
 

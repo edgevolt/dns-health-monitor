@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 import sys
@@ -27,13 +29,15 @@ class ApiTest(unittest.TestCase):
         api.cache.clear()
 
     def write(self, name, value):
-        (self.folder / name).parent.mkdir(exist_ok=True)
+        (self.folder / name).parent.mkdir(parents=True, exist_ok=True)
         (self.folder / name).write_text(json.dumps(value))
 
     def event(self, path):
         """What API Gateway sends for a path."""
         if path.startswith("/feeds/"):
             return {"routeKey": "GET /feeds/{file}", "pathParameters": {"file": path.removeprefix("/feeds/")}}
+        if path.startswith("/data/"):
+            return {"routeKey": "GET /data/{file+}", "pathParameters": {"file": path.removeprefix("/data/")}}
         return {"routeKey": f"GET {path}"}
 
     def get(self, route=None):
@@ -75,8 +79,49 @@ class ApiTest(unittest.TestCase):
         titles = [item["title"] for item in self.get("/feeds/suspicious.json")["items"]]
         self.assertEqual(titles, ["a<b.gh: name servers changed (suspicious)", "Monthly test: this feed is working"])
 
+    def rows(self, path):
+        response = api.handler(self.event(path), None)
+        self.assertEqual(response["statusCode"], 200)
+        return list(csv.DictReader(io.StringIO(response["body"])))
+
+    def test_changes_as_a_spreadsheet(self):
+        change = {
+            "id": "2-a.gh",
+            "name": "a.gh",
+            "country_code": "gh",
+            "category": "Bank",
+            "label": "routine",
+            "kinds": ["name servers"],
+            "rules": [],
+            "last_seen_before": "x",
+            "first_seen": "2026-12-24T00:00:00Z",
+            "before": {"servers": {"ns1.a": [], "ns2.a": []}, "site": []},
+            "after": {"servers": {"=evil()": []}, "site": []},
+        }
+        self.write("name-changes.json", [change])
+        (row,) = self.rows("/data/changes.csv")
+        self.assertEqual((row["servers_before"], row["servers_after"]), ("ns1.a ns2.a", "'=evil()"))
+        self.assertIn("As-is", row["notice"])
+        self.assertEqual(self.get("/data/changes.json")["changes"], [change])
+
+    def test_check_log(self):
+        self.write("checks/2026-12-23.json", [{"checked_at": "b", "status": "ok", "changes": 0, "serial": 1}])
+        self.write("names/checks/2026-12-23.json", [{"checked_at": "a", "changes": 1, "unsettled": [], "unanswered": ["a.gh"]}])
+        rows = self.rows("/data/checks/2026-12-23.csv")
+        self.assertEqual([(row["check"], row["unanswered"]) for row in rows], [("names", "a.gh"), ("country codes", "")])
+
+    def test_other_downloads(self):
+        self.write("snapshots/2026-12-23.json", LATEST)
+        self.write("events/1-gh.json", {"id": "1-gh"})
+        self.write("names/certificates.json", {"a.gh": {"complete_at": "x", "issuers": {}, "newest": [], "after": None}})
+        self.assertEqual(self.get("/data/country-codes/2026-12-23.json"), {"notice": api.NOTICE, **LATEST})
+        self.assertEqual(self.get("/data/events/1-gh.json")["id"], "1-gh")
+        self.assertEqual(self.get("/data/certificates/a.gh.json")["name"], "a.gh")
+        self.assertGreater(len(self.rows("/data/watch-list.csv")), 1000)
+
     def test_unknown_path(self):
-        self.assertEqual(api.handler(self.event("/feeds/other"), None)["statusCode"], 404)
+        for path in ("/feeds/other", "/data/other", "/data/checks/2020-01-01.csv", "/data/events/../latest.json"):
+            self.assertEqual(api.handler(self.event(path), None)["statusCode"], 404)
 
 
 if __name__ == "__main__":

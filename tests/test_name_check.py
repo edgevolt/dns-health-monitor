@@ -158,7 +158,7 @@ class NameCheckTest(unittest.TestCase):
 
     def test_saved_files(self):
         with tempfile.TemporaryDirectory() as folder:
-            environment = {key: value for key, value in os.environ.items() if key != "BUCKET_NAME"}
+            environment = {key: value for key, value in os.environ.items() if key not in ("BUCKET_NAME", "SSLMATE_KEY")}
             with (
                 mock.patch.dict(os.environ, {**environment, "DATA_DIR": folder}, clear=True),
                 mock.patch.object(name_check, "load_names", lambda: self.names),
